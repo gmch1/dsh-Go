@@ -18,24 +18,21 @@ import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
 import '../../state/android_features.dart';
-import '../../state/app_mode_state.dart';
 import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
 import '../../state/notify_state.dart';
 import '../../state/ohos_linux_state.dart';
 import '../../state/onboarding_state.dart';
+import '../../state/remote_build.dart';
 import '../../state/settings_state.dart';
 import '../../state/ui_mode_state.dart';
 import '../../ui_config/ui_skill.dart';
-import '../../usage/usage_stats.dart';
-import '../common/usage_privacy_notice.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../onboarding/setup_progress.dart';
 import '../remote/remote_screen.dart';
 import '../theme/theme.dart';
 import '../web/mode_home.dart';
 import 'brand_mark.dart';
-import 'usage_upgrade_notice.dart';
 
 /// Where a launch should start, given what is installed and configured.
 ///
@@ -128,13 +125,6 @@ class _RootGateState extends ConsumerState<RootGate> {
   bool _launchReady = false;
   OnboardingStep? _step;
   bool _autoStartDone = false;
-  void Function(UsageOutcome, {UsageOperation? actual})? _setupUsage;
-
-  void _observeSetup(UsageOperation kind) {
-    _setupUsage?.call(UsageOutcome.unknown);
-    _setupUsage = ref.read(usageStatsProvider.notifier).beginOperation(kind);
-  }
-
   /// The setup step asks 本机 or 远程主机 first ([runtimeStepAsks]).
   bool _chooseRuntime = false;
 
@@ -169,10 +159,6 @@ class _RootGateState extends ConsumerState<RootGate> {
 
   void _goTo(OnboardingStep? step) {
     if (!mounted) return;
-    if (step == null) {
-      _setupUsage?.call(UsageOutcome.ready);
-      _setupUsage = null;
-    }
     setState(() => _step = step);
   }
 
@@ -237,12 +223,10 @@ class _RootGateState extends ConsumerState<RootGate> {
 
   /// 「本机」: unpack in the background, set up meanwhile.
   void _chooseLocal() {
-    _observeSetup(UsageOperation.onboardingLocal);
     _beside = true;
     unawaited(_prefs.setSetupStep(SetupStep.slim));
     _startUnpack();
     _goTo(OnboardingStep.slim);
-    unawaited(showUsagePrivacyNotice(context, platform: ref.read(operatingSystemProvider)));
   }
 
   /// Past 要精简一点吗: on with the setup beside the unpack, or home from a
@@ -299,15 +283,12 @@ class _RootGateState extends ConsumerState<RootGate> {
     // Picked on first run's choice: 要精简一点吗 follows, as it does for 本机.
     final fromChoice = _chooseRuntime && !_beside && _step == OnboardingStep.runtime;
     _pickingRemote = true;
-    _observeSetup(UsageOperation.onboardingRemote);
     try {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RemoteScreen()));
     } finally {
       _pickingRemote = false;
     }
     if (!mounted || ref.read(activeHostProvider).isLocal) {
-      _setupUsage?.call(UsageOutcome.cancelled);
-      _setupUsage = null;
       return;
     }
     if (_beside) _leaveBeside();
@@ -317,22 +298,6 @@ class _RootGateState extends ConsumerState<RootGate> {
     unawaited(ref.read(notifyChannelProvider).status().then<void>((_) {}, onError: (_) {}));
     _autoStartDone = true;
     _goTo(fromChoice ? OnboardingStep.slim : null);
-  }
-
-  /// 「和角色聊天」: 酒馆 talks to the model itself, so it needs neither the
-  /// runtime nor a key before the first message (it asks then). The app runs
-  /// without the runtime, as on a remote host, until 工作 installs it; every
-  /// launch opens in 酒馆 until the person picks another mode.
-  void _chooseTavern() {
-    _observeSetup(UsageOperation.onboardingTavern);
-    if (_beside) _leaveBeside();
-    unawaited(ref.read(appModeProvider.notifier).setStartup(AppMode.tavern));
-    unawaited(_prefs.setLocalDeclined(true));
-    // Parity with local & remote paths: create channels early so Android 13+
-    // asks about notifications before the first reply arrives.
-    unawaited(ref.read(notifyChannelProvider).status().then<void>((_) {}, onError: (_) {}));
-    _autoStartDone = true;
-    _goTo(null);
   }
 
   /// Writes the diagnostics snapshot once per engine run, after the frame that saw it.
@@ -387,7 +352,8 @@ class _RootGateState extends ConsumerState<RootGate> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(automaticDiagnosticsProvider);
+    final remoteOnly = remoteBuild && widget.home == null;
+    if (!remoteOnly) ref.watch(automaticDiagnosticsProvider);
     // Watch only the one-way startup readiness flags so post-launch setting or
     // runtime-field edits do not rebuild the app root.
     final settingsLoaded = ref.watch(settingsProvider.select((s) => s.loaded));
@@ -401,7 +367,7 @@ class _RootGateState extends ConsumerState<RootGate> {
     ref.read(activeHostProvider);
 
     // Mobile-only runtime, bundled-skill, rootfs, and OHOS restoration hooks.
-    if (!isDesktop) {
+    if (!remoteOnly && !isDesktop) {
       // "重置运行环境" sends the user back through setup; 「卸载运行环境」
       // (localDeclined) stays home.
       ref.listen(localRuntimeProvider.select((s) => s.status.phase), (prev, next) {
@@ -444,13 +410,14 @@ class _RootGateState extends ConsumerState<RootGate> {
       }
     }
 
+    final needsHost = remoteOnly && ref.watch(activeHostProvider.select((h) => h.isLocal));
     final Widget child;
     final loaded = settingsLoaded && runtimeLoaded && prefsLoaded;
     final RuntimeStatus? runtimeStatus = !isDesktop && !_decided && loaded
         ? ref.read(localRuntimeProvider).status
         : null;
     final OnboardingPrefs? onboardingPrefs = !_decided && loaded ? ref.read(onboardingPrefsProvider) : null;
-    final pendingStep = _decided
+    final pendingStep = remoteOnly ? null : _decided
         ? _step
         : (loaded && !isDesktop
               ? () {
@@ -473,10 +440,10 @@ class _RootGateState extends ConsumerState<RootGate> {
       if (!_decided) {
         _decided = true;
         _step = pendingStep;
-        _chooseRuntime = !isDesktop && runtimeStepAsks(runtimeStatus!);
+        _chooseRuntime = !remoteOnly && !isDesktop && runtimeStepAsks(runtimeStatus!);
         // The choice shows what installing costs: read it before it opens.
         if (_chooseRuntime && _step != null) ref.read(localFootprintProvider);
-        if (!isDesktop && _step != OnboardingStep.officialChannels) {
+        if (!remoteOnly && !isDesktop && _step != OnboardingStep.officialChannels) {
           _resumeBeside(onboardingPrefs!.setupStep, runtimeStatus!);
         }
       }
@@ -487,7 +454,7 @@ class _RootGateState extends ConsumerState<RootGate> {
           chooseRuntime: _chooseRuntime,
           beside: _beside,
           onLocal: _chooseRuntime ? _chooseLocal : null,
-          onTavern: _chooseRuntime ? _chooseTavern : null,
+          onTavern: null,
           onSlimDone: _afterSlim,
           onAppearanceDone: _afterAppearance,
           onAccessDone: _afterAccess,
@@ -504,14 +471,12 @@ class _RootGateState extends ConsumerState<RootGate> {
           onKeyDone: _afterKey,
         );
       } else {
-        if (!isDesktop && !_autoStartDone) {
+        if (!remoteOnly && !isDesktop && !_autoStartDone) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _maybeAutoStart();
           });
         }
-        // The native shell or the web page, by 界面 (ui_mode_state.dart); an
-        // install from before usage statistics is told about them there, once.
-        child = UsageUpgradeNotice(child: widget.home ?? const ModeHome());
+        child = needsHost ? const RemoteScreen() : (widget.home ?? const ModeHome());
       }
     }
     if (child is! _Splash && !_launchReady) {

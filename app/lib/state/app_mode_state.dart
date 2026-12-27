@@ -39,11 +39,13 @@ class AppModeController extends Notifier<AppModeState> {
     } catch (_) {
       // No preferences backend (tests) or an unreadable store: 工作.
     }
+    if (startup != AppMode.work) startup = AppMode.work;
     // A choice made while reading back wins over the stored value.
     if (!state.loaded) state = AppModeState(startup: startup, loaded: true);
   }
 
   Future<void> setStartup(AppMode mode) async {
+    if (mode != AppMode.work) return;
     state = AppModeState(startup: mode, loaded: true);
     try {
       final prefs = await SharedPreferences.getInstance();

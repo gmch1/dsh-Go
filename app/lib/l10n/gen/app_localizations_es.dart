@@ -28888,8 +28888,7 @@ class L10nEs extends L10n {
   String get searchNeedsSlimShown => 'Oculto en modo simple';
 
   @override
-  String get searchKwSlimMode =>
-      'simple,simplificar,ocultar,reducir,demasiadas funciones,compañero,sala,taberna,mascota,Isla de la Ballena,comunidad,foro';
+  String get searchKwSlimMode => 'simple,simplificar,ocultar,reducir,demasiadas funciones,mascota,comunidad,foro';
 
   @override
   String get searchKwAgents =>

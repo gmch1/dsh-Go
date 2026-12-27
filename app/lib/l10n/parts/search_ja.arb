@@ -125,7 +125,7 @@
   "searchKwUsageStats": "統計,利用統計,匿名,プライバシー,データ,改善,テレメトリ,分析",
   "searchKwQuickPanel": "左スワイプ,クイックアクセス,ジェスチャー,スワイプ,ショートカット,よく使う入口",
   "searchNeedsSlimShown": "シンプルモードで非表示になっています",
-  "searchKwSlimMode": "シンプル,簡潔,非表示,機能が多い,コンパニオン,ルーム,タバーン,デスクトップペット,クジラ島,コミュニティ,フォーラム",
+  "searchKwSlimMode": "シンプル,簡潔,非表示,機能が多い,デスクトップペット,コミュニティ,フォーラム",
   "searchKwAgents": "エージェント,Claude,Codex,Antigravity,agy,外部エージェント,エージェントログイン,権限モード",
   "searchKwAgentChannels": "カスタムチャンネル,サードパーティチャンネル,リレー,APIキー,公式ログイン,OAuth,ローカルゲートウェイ,チャンネル切替"
 }

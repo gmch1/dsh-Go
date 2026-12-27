@@ -17,18 +17,16 @@ import '../../state/slim_mode_state.dart';
 import '../../state/ui_mode_state.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
-import '../companion/companion_page.dart';
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
-import '../tavern/tavern_home_page.dart';
 import '../fx/waves/distortion_wave.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 
 /// The page of a mode other than 工作.
 Widget appModePage(AppMode mode) => switch (mode) {
-  AppMode.companion => const CompanionPage(sections: true),
-  AppMode.tavern => const TavernHomePage(),
+  AppMode.companion => throw StateError("Companion is unavailable"),
+  AppMode.tavern => throw StateError('Tavern is unavailable'),
   AppMode.work => throw ArgumentError.value(mode, 'mode', '工作 is the home, not a page'),
 };
 
@@ -37,6 +35,7 @@ const _modeRoutePrefix = 'mode:';
 /// Shows [mode]: back to the home, then that mode's page carried in over it on a
 /// soft wave of the theme's colour (Libraries.dev Distortion waves).
 void openAppMode(BuildContext context, AppMode mode) {
+  if (mode != AppMode.work) return;
   final navigator = Navigator.of(context);
   final closing = navigator.canPop();
   navigator.popUntil((route) => route.isFirst);
@@ -165,18 +164,29 @@ class ModeSheet extends ConsumerWidget {
                   SheetGroup(
                     margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
                     children: [
-                      SettingsSegmentTile<AppMode>(
-                        key: const ValueKey('mode-startup'),
-                        title: l10n.modeStartup,
-                        tinted: false,
-                        segments: [for (final mode in modes) PillSegment(mode, appModeShortLabel(l10n, mode))],
-                        selected: modes.contains(startup) ? startup : AppMode.work,
-                        // 工作 stands in for a mode put away: tapping it makes it the choice.
-                        onReselect: modes.contains(startup)
-                            ? null
-                            : (m) => unawaited(ref.read(appModeProvider.notifier).setStartup(m)),
-                        onChanged: (mode) => unawaited(ref.read(appModeProvider.notifier).setStartup(mode)),
-                      ),
+                      if (modes.length == 1)
+                        SettingsTile(
+                          key: const ValueKey('mode-startup'),
+                          title: l10n.modeStartup,
+                          value: Text(appModeShortLabel(l10n, AppMode.work)),
+                          chevron: false,
+                          onTap: startup == AppMode.work
+                              ? null
+                              : () => unawaited(ref.read(appModeProvider.notifier).setStartup(AppMode.work)),
+                        )
+                      else
+                        SettingsSegmentTile<AppMode>(
+                          key: const ValueKey('mode-startup'),
+                          title: l10n.modeStartup,
+                          tinted: false,
+                          segments: [for (final mode in modes) PillSegment(mode, appModeShortLabel(l10n, mode))],
+                          selected: modes.contains(startup) ? startup : AppMode.work,
+                          // 工作 stands in for a mode put away: tapping it makes it the choice.
+                          onReselect: modes.contains(startup)
+                              ? null
+                              : (m) => unawaited(ref.read(appModeProvider.notifier).setStartup(m)),
+                          onChanged: (mode) => unawaited(ref.read(appModeProvider.notifier).setStartup(mode)),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 4),

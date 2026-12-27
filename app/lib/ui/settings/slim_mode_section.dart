@@ -42,8 +42,6 @@ extension SlimFeatureText on SlimFeature {
 /// ```
 ///   精简模式
 ///   ╭──────────────────────────────────╮
-///   │ ♡  伙伴小屋                 (●)  │
-///   │    她的房间、常驻和门廊            │
 ///   │ ▢  酒馆                     (●)  │
 ///   │ ☺  桌宠                     ( )  │
 ///   │ ⌂  鲸屿卡片                 (●)  │
@@ -63,7 +61,7 @@ class SlimModeSection extends ConsumerWidget {
       spot: Spots.slimMode,
       footer: Text(l10n.slimFooter),
       children: [
-        for (final feature in SlimFeature.values)
+        for (final feature in configurableFeatures)
           SettingsSwitchTile(
             key: ValueKey('slim-${feature.name}'),
             icon: feature.icon,

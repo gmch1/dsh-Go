@@ -23,7 +23,6 @@ import 'runtime_choice.dart' show RuntimeOptionCard;
 ///   │   所有功能都在               │        │ ♡ 伙伴小屋            ☐ │
 ///   ╰──────────────────────────╯        │ ▢ 酒馆                ☑ │
 ///   ╭ ▣ 精简模式              ○ ╮   →    │ ☺ 桌宠                ☐ │
-///   │   挑掉用不上的               │        │ ⌂ 鲸屿卡片            ☐ │
 ///   ╰──────────────────────────╯        │ ⚇ 社区                ☑ │
 ///   (           继续           )         ╰──────────────────────────╯
 ///                                        (         收起所选         )
@@ -75,7 +74,7 @@ class _SlimStepPageState extends ConsumerState<SlimStepPage> {
             key: const ValueKey('slim-pick-card'),
             margin: EdgeInsets.zero,
             children: [
-              for (final feature in SlimFeature.values)
+              for (final feature in configurableFeatures)
                 CheckRow(
                   inkKey: ValueKey('slim-feature-${feature.name}'),
                   checkKey: ValueKey('slim-check-${feature.name}'),

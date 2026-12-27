@@ -27338,7 +27338,7 @@ class L10nJa extends L10n {
   String get searchNeedsSlimShown => 'シンプルモードで非表示になっています';
 
   @override
-  String get searchKwSlimMode => 'シンプル,簡潔,非表示,機能が多い,コンパニオン,ルーム,タバーン,デスクトップペット,クジラ島,コミュニティ,フォーラム';
+  String get searchKwSlimMode => 'シンプル,簡潔,非表示,機能が多い,デスクトップペット,コミュニティ,フォーラム';
 
   @override
   String get searchKwAgents => 'エージェント,Claude,Codex,Antigravity,agy,外部エージェント,エージェントログイン,権限モード';

@@ -27387,7 +27387,7 @@ class L10nKo extends L10n {
   String get searchNeedsSlimShown => '간편 모드에서 숨겨져 있어요';
 
   @override
-  String get searchKwSlimMode => '간편,간단히,숨기기,정리,기능 많음,컴패니언,하우스,태번,데스크톱 펫,펫,고래섬,커뮤니티,포럼,simple mode';
+  String get searchKwSlimMode => '간편,간단히,숨기기,정리,기능 많음,데스크톱 펫,펫,커뮤니티,포럼,simple mode';
 
   @override
   String get searchKwAgents => '에이전트,Agent,Claude,Codex,Antigravity,agy,외부 에이전트,에이전트 로그인,권한 모드,권한 건너뛰기';

@@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import io.github.ccch1mneyyy.dsh_app.R
+import io.github.ccch1mneyyy.dsh_app.BuildConfig
 import android.content.Context
 import io.github.ccch1mneyyy.dsh_app.files.saf.RootMaintenanceActiveException
 import io.github.ccch1mneyyy.dsh_app.files.saf.SafSharePrefs
@@ -395,6 +396,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     /** [dropKept]: give up what a reset kept but cannot be put back (see [KeepFailed]). */
     @Synchronized fun install(dropKept: Boolean = false, onDone: (Throwable?) -> Unit) {
+        if (!BuildConfig.LOCAL_RUNTIME) return onDone(UnsupportedOperationException("Remote-only client"))
         if (safShare.state.runtimeBlocked) return onDone(RootMaintenanceActiveException())
         if (phase == Phase.INSTALLING) return onDone(null)
         val current = runCatching { installer.isCurrent() }.getOrElse { return onDone(it) }
@@ -447,6 +449,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         mode: String? = null,
         visualReplies: Boolean = pendingVisualReplies,
     ) {
+        if (!BuildConfig.LOCAL_RUNTIME) return
         safShare.state.requireRuntimeAvailable()
         pendingPhoneStorage = phoneStorage
         pendingVisualReplies = visualReplies
@@ -471,6 +474,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     @Synchronized internal fun prepareServiceStart(recreated: Boolean): Boolean {
+        if (!BuildConfig.LOCAL_RUNTIME) return false
         if (safShare.state.runtimeBlocked) return false
         if (resetting || phase == Phase.INSTALLING || phase == Phase.STOPPING) return false
         val options = serviceRecovery.optionsForStart(recreated) ?: run {
@@ -701,6 +705,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     @Synchronized internal fun startProcess(): Boolean {
+        if (!BuildConfig.LOCAL_RUNTIME) return false
         if (safShare.state.runtimeBlocked) return false
         if (process != null || phase == Phase.INSTALLING || phase == Phase.STOPPING) return true
         serviceRecovery.beginRun()

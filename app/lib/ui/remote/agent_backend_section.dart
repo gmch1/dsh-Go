@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/agent_install_state.dart';
 import '../../state/agent_known_state.dart';
+import '../../state/remote_build.dart';
 import '../chat/agent/agent_mark.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
@@ -83,7 +84,7 @@ class AgentBackendSection extends ConsumerWidget {
             subtitle: l10n.agentScanManualConfigHint,
             onTap: () => unawaited(showManualAgentPathSheet(context, ref)),
           ),
-          SettingsTile(
+          if (!remoteBuild) SettingsTile(
             key: const ValueKey('agent-detect-failed-custom-agent'),
             leading: const AgentMark.icon(AppIcons.add),
             title: l10n.agentCustomTitle,

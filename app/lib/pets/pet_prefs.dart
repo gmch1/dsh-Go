@@ -13,7 +13,7 @@ import 'pet_library.dart';
 import 'pet_state.dart';
 
 /// The pets that ship with the app, in picker order.
-const builtInPets = ['deepy-whale', 'whale-girl', 'pink-fish'];
+const builtInPets = ['deepy-whale', 'pink-fish'];
 
 /// The default pet.
 const defaultPetId = 'deepy-whale';
@@ -214,7 +214,7 @@ class PetPrefsController extends Notifier<PetPrefs> {
         quiet: prefs.getBool(keys.quiet) ?? false,
         position: (_readDouble(prefs, keys.position) ?? PetPrefs.defaultPosition).clamp(0.0, 1.0),
         hiddenUntil: hidden == null ? null : DateTime.fromMillisecondsSinceEpoch(hidden),
-        overlayRenderer: PetOverlayRenderer.fromName(prefs.getString(keys.renderer)),
+        overlayRenderer: PetOverlayRenderer.pixel,
         floatZoom: zoom,
         floatY: y,
         fade: prefs.getBool(keys.fade) ?? true,

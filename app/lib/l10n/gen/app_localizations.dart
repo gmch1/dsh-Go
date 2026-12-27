@@ -49880,7 +49880,7 @@ abstract class L10n {
   /// No description provided for @searchKwSlimMode.
   ///
   /// In zh, this message translates to:
-  /// **'精简,简洁,收起,隐藏,功能太多,臃肿,伙伴,小屋,酒馆,桌宠,宠物,鲸屿,社区,论坛'**
+  /// **'精简,简洁,收起,隐藏,功能太多,臃肿,桌宠,宠物,社区,论坛'**
   String get searchKwSlimMode;
 
   /// No description provided for @searchKwAgents.

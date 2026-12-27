@@ -37,6 +37,7 @@ import '../../state/agent_known_state.dart';
 import '../../state/agent_live_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/model_channels_state.dart';
+import '../../state/remote_build.dart';
 import '../bots/bots_page.dart' show BotTag;
 import '../chat/agent/agent_mark.dart';
 import '../common/app_sheet.dart';
@@ -124,7 +125,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
                   subtitle: l10n.agentScanManualConfigHint,
                   onTap: () => unawaited(showManualAgentPathSheet(context, ref)),
                 ),
-                ListPageRow(
+                if (!remoteBuild) ListPageRow(
                   key: const ValueKey('agents-error-custom-agent'),
                   icon: AppIcons.configure,
                   title: l10n.agentCustomTitle,
@@ -356,8 +357,8 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
             for (final backend in main) row(backend),
           ],
         ),
-        const SizedBox(height: 24),
-        ListPageCard(
+        if (!remoteBuild) const SizedBox(height: 24),
+        if (!remoteBuild) ListPageCard(
           title: l10n.agentBackendMore,
           children: [
             for (final backend in more) row(backend),

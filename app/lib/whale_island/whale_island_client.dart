@@ -1,16 +1,7 @@
-// HTTP client for claiming a global sequential Whale Island number & DNA
-// from `POST https://go.chimneys.ai/api/island/claim`.
-//
-// Sends the zero-scope GitHub OAuth bearer token only in the Authorization
-// header and never logs or echoes credentials in exceptions or diagnostics.
-
-import 'dart:async';
-import 'dart:convert';
-
+// Legacy records and adapter for the disabled companion module. No island transport.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
-import '../state/public_count_cache.dart';
 import 'whale_island_dna.dart';
 
 const defaultWhaleIslandOrigin = 'https://go.chimneys.ai';
@@ -117,111 +108,13 @@ class WhaleIslandClaimResult {
 }
 
 class WhaleIslandClient {
-  WhaleIslandClient({Uri? baseUrl, http.Client? client, this.timeout = const Duration(seconds: 15)})
-    : baseUrl = _normalizeOrigin(baseUrl ?? Uri.parse(defaultWhaleIslandOrigin)),
-      _client = client,
-      _ownsClient = client == null;
+  WhaleIslandClient({Uri? baseUrl, http.Client? client, Duration? timeout});
 
-  final Uri baseUrl;
-  final Duration timeout;
-  http.Client? _client;
-  final bool _ownsClient;
-
-  static Uri _normalizeOrigin(Uri uri) => Uri(scheme: uri.scheme, host: uri.host, port: uri.hasPort ? uri.port : null);
-
-  Uri get claimUri => baseUrl.resolve('/api/island/claim');
-  Uri get statsUri => baseUrl.resolve('/api/island/stats');
-
-  /// Claims (or idempotently fetches) the caller's global sequential Whale
-  /// Island and requests its proof for [fishId].
-  ///
-  /// Throws [WhaleIslandClaimException] with a stable [WhaleIslandClaimError]
-  /// on authentication failure, unstarred repository, or network/upstream error.
-  Future<WhaleIslandClaimResult> claim(String githubAccessToken, {required String fishId}) async {
-    final token = githubAccessToken.trim();
-    if (token.isEmpty) {
+  Future<WhaleIslandClaimResult> claim(String githubAccessToken, {required String fishId}) async =>
       throw const WhaleIslandClaimException(WhaleIslandClaimError.unauthorized);
-    }
 
-    final client = _client ?? http.Client();
-    final disposeAfter = _ownsClient && _client == null;
-    try {
-      final response = await client
-          .post(
-            claimUri,
-            headers: {
-              'Authorization': 'Bearer $token',
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-            },
-            body: jsonEncode({'fishId': fishId}),
-          )
-          .timeout(timeout);
-
-      if (response.statusCode == 401) {
-        throw const WhaleIslandClaimException(WhaleIslandClaimError.unauthorized, statusCode: 401);
-      }
-      if (response.statusCode == 403) {
-        throw const WhaleIslandClaimException(WhaleIslandClaimError.notStarred, statusCode: 403);
-      }
-      if (response.statusCode != 200) {
-        throw WhaleIslandClaimException(WhaleIslandClaimError.networkError, statusCode: response.statusCode);
-      }
-
-      final Object? decoded;
-      try {
-        decoded = jsonDecode(response.body);
-      } on FormatException {
-        throw const WhaleIslandClaimException(WhaleIslandClaimError.networkError, statusCode: 200);
-      }
-      final result = WhaleIslandClaimResult.fromJson(decoded);
-      if (result == null) {
-        throw const WhaleIslandClaimException(WhaleIslandClaimError.networkError, statusCode: 200);
-      }
-      return result;
-    } on WhaleIslandClaimException {
-      rethrow;
-    } on Object {
-      throw const WhaleIslandClaimException(WhaleIslandClaimError.networkError);
-    } finally {
-      if (disposeAfter) client.close();
-    }
-  }
-
-  /// Fetches the public count of claimed Whale Islands from `GET /api/island/stats`.
-  ///
-  /// Fails silently by returning `null` on any network, HTTP, or schema error
-  /// so UI entry points are never blocked.
-  Future<int?> fetchTotalClaimed() async {
-    final client = _client ?? http.Client();
-    final disposeAfter = _ownsClient && _client == null;
-    try {
-      final response = await client.get(statsUri, headers: const {'Accept': 'application/json'}).timeout(timeout);
-      if (response.statusCode != 200) return null;
-      final Object? decoded;
-      try {
-        decoded = jsonDecode(response.body);
-      } on FormatException {
-        return null;
-      }
-      if (decoded is! Map) return null;
-      if (decoded['schemaVersion'] != whaleIslandDnaSchemaVersion) return null;
-      final totalClaimed = decoded['totalClaimed'];
-      if (totalClaimed is! int || totalClaimed < 0) return null;
-      return totalClaimed;
-    } on Object {
-      return null;
-    } finally {
-      if (disposeAfter) client.close();
-    }
-  }
-
-  void close() {
-    if (_ownsClient) {
-      _client?.close();
-      _client = null;
-    }
-  }
+  Future<int?> fetchTotalClaimed() async => null;
+  void close() {}
 }
 
 /// Formats a sequential Whale Island number as zero-padded digits (`00043`)
@@ -239,7 +132,4 @@ final whaleIslandClientProvider = Provider<WhaleIslandClient>((ref) {
   return client;
 });
 
-final whaleIslandTotalClaimedProvider = FutureProvider<int?>((ref) {
-  final client = ref.watch(whaleIslandClientProvider);
-  return publicCount(client.statsUri, const Duration(minutes: 15), client.fetchTotalClaimed);
-});
+final whaleIslandTotalClaimedProvider = FutureProvider<int?>((_) async => null);

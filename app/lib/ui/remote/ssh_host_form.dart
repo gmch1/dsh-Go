@@ -12,6 +12,7 @@ import '../../state/android_features.dart';
 import '../../state/attachments.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/remote_build.dart';
 import '../common/field_paste.dart';
 import '../providers/provider_widgets.dart' show FormFieldBlock, FormFieldGroup;
 import '../common/app_dialog.dart';
@@ -58,7 +59,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
   final _passphrase = TextEditingController();
   final _attachToken = TextEditingController();
   late final _remotePort = TextEditingController(text: '${widget.existing?.remotePort ?? 3080}');
-  late SshDshMode _dshMode = widget.existing?.dshMode ?? widget.initialDshMode ?? SshDshMode.managed;
+  late SshDshMode _dshMode = widget.existing?.dshMode ?? widget.initialDshMode ?? (remoteBuild ? SshDshMode.attachOnly : SshDshMode.managed);
   late bool _joinHive = widget.existing?.joinHive ?? (widget.initialDshMode == SshDshMode.none);
   late bool _compression = widget.existing?.compression ?? true;
 

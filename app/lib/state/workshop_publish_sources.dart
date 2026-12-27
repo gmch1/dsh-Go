@@ -186,7 +186,6 @@ class WorkshopPublishSources {
 final workshopSourcesLoaderProvider = Provider<Future<WorkshopPublishSources> Function()>((ref) {
   final pets = ref.watch(petLibraryProvider);
   final themes = ref.watch(themeLibraryProvider);
-  final companion = ref.watch(companionFloatStoreProvider);
   return () async {
     final values = <WorkshopPublishSource>[], issues = <String, WorkshopException>{};
     try {
@@ -196,18 +195,6 @@ final workshopSourcesLoaderProvider = Provider<Future<WorkshopPublishSources> Fu
       }
     } on Object catch (error) {
       issues['pet'] = workshopLocalError(error);
-    }
-    try {
-      final store = await companion();
-      if (await store.installed()) {
-        final character = await store.character();
-        values.add(WorkshopPublishSource(kind: 'companion', localId: 'companion',
-          author: character.author, license: character.license, source: character.source));
-      } else {
-        issues['companion'] = const WorkshopException('workshop_companion_unavailable');
-      }
-    } on Object catch (error) {
-      issues['companion'] = workshopLocalError(error);
     }
     try {
       for (final theme in await themes.list()) {

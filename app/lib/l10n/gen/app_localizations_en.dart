@@ -28532,8 +28532,7 @@ class L10nEn extends L10n {
   String get searchNeedsSlimShown => 'Put away in Simple mode';
 
   @override
-  String get searchKwSlimMode =>
-      'simple,simplify,hide,declutter,too many features,bloat,companion,room,tavern,pet,whale island,community,forum';
+  String get searchKwSlimMode => 'simple,simplify,hide,declutter,too many features,bloat,pet,community,forum';
 
   @override
   String get searchKwAgents => 'agents,Claude,Codex,Antigravity,agy,external agent,agent sign-in,permission mode';

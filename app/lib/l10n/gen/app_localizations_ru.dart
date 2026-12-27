@@ -29691,8 +29691,7 @@ class L10nRu extends L10n {
   String get searchNeedsSlimShown => 'Скрыто в простом режиме';
 
   @override
-  String get searchKwSlimMode =>
-      'простой,упростить,скрыть,лишнее,компаньон,комната,таверна,питомец,остров китов,сообщество,форум';
+  String get searchKwSlimMode => 'простой,упростить,скрыть,лишнее,питомец,сообщество,форум';
 
   @override
   String get searchKwAgents => 'агенты,Claude,Codex,Antigravity,agy,внешний агент,вход агента,режим доступа';

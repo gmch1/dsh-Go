@@ -39,15 +39,14 @@ WorkshopEntry _catalogEntry({
 });
 
 class _SpyMarketEngagement extends MarketEngagementController {
-  final reported = <String>[];
+  bool observed = false;
 
   @override
-  MarketEngagementState build() => const MarketEngagementState(loaded: true);
-
-  @override
-  Future<void> reportInstall(String target) async {
-    reported.add(target);
+  MarketEngagementState build() {
+    observed = true;
+    return const MarketEngagementState(loaded: true);
   }
+
 }
 
 class _FakeWorkshopRunner implements ImportWorkshopRunner {
@@ -223,7 +222,7 @@ void main() {
       expect(res2.statuses['workshop:companion/chtholly']?.state, ImportStepState.done);
     });
 
-    test('DefaultWorkshopRunner.install triggers workshopPackageChangedProvider and reports install telemetry', () async {
+    test('DefaultWorkshopRunner.install triggers workshopPackageChangedProvider without install telemetry', () async {
       final packages = StatePackages();
       final client = StateClient();
       final repo = StateRepository(client, packages);
@@ -245,7 +244,7 @@ void main() {
 
       expect(outcome.ok, isTrue);
       expect(changed, [('pet/dafeiyu', false)]);
-      expect(engagement.reported, ['workshop:pet/dafeiyu']);
+      expect(engagement.observed, isFalse);
     });
   });
 

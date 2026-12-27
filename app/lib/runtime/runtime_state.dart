@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show MissingPluginException, PlatformExce
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../state/remote_build.dart';
 import '../state/settings_state.dart';
 import '../state/read_list_epoch.dart';
 import 'background_protection.dart';
@@ -127,6 +128,7 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
 
   @override
   LocalRuntimeState build() {
+    if (remoteBuild) return const LocalRuntimeState(loaded: true, available: false);
     // Keep collecting before the log screen opens, without watching its updates.
     ref.read(localRuntimeLogsProvider);
     _sub = _bridge.events.listen(_onEvent, onError: (_) {});
@@ -136,6 +138,7 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
   }
 
   Future<void> _refresh() async {
+    if (remoteBuild) return;
     final r = ref;
     // A later query or status event retires this in-flight snapshot.
     final revision = ++_statusRevision;

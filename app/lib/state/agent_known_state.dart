@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'hosts_state.dart';
+import 'remote_build.dart';
 
 /// The ACP wrapper id that agent-host exposes for DSH when running without a bridge.
 const acpDshBackendId = 'acp:dsh';
@@ -53,7 +54,7 @@ class AgentEngineOption {
 /// Converts a detection snapshot's installed backends into [KnownAgent] entries.
 List<KnownAgent> knownAgentsFromBackends(Iterable<AgentBackendInfo> backends) => [
   for (final b in backends)
-    if (b.installed) KnownAgent(id: b.id, label: b.label, signInMissing: b.signInMissing),
+    if (b.installed && (!remoteBuild || remoteAgents.contains(b.id))) KnownAgent(id: b.id, label: b.label, signInMissing: b.signInMissing),
 ];
 
 /// Builds the deduplicated switcher list: one DSH entry plus each non-DSH known agent.
@@ -128,7 +129,7 @@ class KnownAgents extends Notifier<List<KnownAgent>> {
         if (stored == null || !ref.mounted || _host != host) return;
         state = [
           for (final row in jsonDecode(stored) as List)
-            KnownAgent(
+            if (!remoteBuild || remoteAgents.contains((row as Map)['id'])) KnownAgent(
               id: (row as Map)['id'] as String,
               label: row['label'] as String,
               signInMissing: row['signInMissing'] == true,

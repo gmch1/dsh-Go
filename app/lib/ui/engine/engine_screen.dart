@@ -16,6 +16,7 @@ import '../../state/settings_state.dart';
 import '../common/app_dialog.dart';
 import '../common/page_hero.dart';
 import '../onboarding/local_install.dart';
+import '../remote/remote_screen.dart';
 import '../safe_mode/engine_failure_card.dart';
 import '../safe_mode/safe_mode_actions.dart';
 import '../safe_mode/safe_mode_card.dart';
@@ -98,6 +99,7 @@ class EngineScreen extends ConsumerWidget {
     final failureCard = EngineFailureCard.visibleFor(status);
     final error = status.phase == RuntimePhase.error;
     // Nothing on this phone yet: no log to show, nothing to reset.
+    if (!ref.watch(localRuntimeProvider).available) return const RemoteScreen();
     final missing = status.runtimeMissing;
 
     return AppPage(

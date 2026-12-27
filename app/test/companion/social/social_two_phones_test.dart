@@ -727,6 +727,39 @@ class _ResumableVisitModel {
   }
 }
 
+// Exercise the retired controller with simulated phones only. The remote app
+// permanently hides this room, even when old accounts contain island records.
+class _LegacyRoom extends SlimModeState {
+  const _LegacyRoom({super.hidden, super.loaded});
+
+  @override
+  bool shows(SlimFeature feature) => !hidden.contains(feature);
+}
+
+class _LegacyRoomController extends SlimModeController {
+  late Future<void> _loading;
+
+  @override
+  Future<void> get ready => _loading;
+
+  @override
+  SlimModeState build() {
+    _loading = SharedPreferences.getInstance().then((prefs) {
+      if (!ref.mounted || state.loaded) return;
+      final names = prefs.getStringList(SlimModeController.key) ?? [];
+      state = _LegacyRoom(hidden: SlimFeature.values.where((f) => names.contains(f.name)).toSet(), loaded: true);
+    });
+    return const _LegacyRoom();
+  }
+
+  @override
+  Future<void> set(Set<SlimFeature> hidden) async {
+    state = _LegacyRoom(hidden: hidden, loaded: true);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(SlimModeController.key, hidden.map((f) => f.name).toList());
+  }
+}
+
 class _Phone {
   _Phone(this.worker, String name, {
     this.openStore = SocialStore.open,
@@ -802,6 +835,7 @@ class _Phone {
         companionPackNameProvider.overrideWith((ref) async => null),
         socialIdentityStoreProvider.overrideWithValue(identity),
         workshopAccountStoreProvider.overrideWithValue(account),
+        slimModeProvider.overrideWith(_LegacyRoomController.new),
         whaleIslandClientProvider.overrideWith(
           (ref) => WhaleIslandClient(baseUrl: Uri.parse('https://worker.invalid'), client: httpClient),
         ),
@@ -6121,6 +6155,7 @@ void main() {
     expect(hosted.card.island, isNull);
     expect(worker.claimHeaders, isEmpty);
     expect(guest.container.read(workshopAccountProvider).login, login);
+    await guest.container.read(easterEggProvider.notifier).ready;
     expect(guest.container.read(easterEggProvider).stargazer!.login, login);
     await expectLater(
       guest.actions.publishCard(guest.state.card!.copyWith(ownerAlias: login)),
@@ -6128,10 +6163,9 @@ void main() {
     );
   });
 
-  test('island claim network errors preserve the approved card for an explicit retry', () async {
+  test('legacy island records cannot trigger a claim during publication', () async {
     const login = 'river';
     const dna = WhaleIslandDna.defaultPreview;
-    final previousWire = List<int>.of(worker.cards[guest.id]!);
     worker.claim = WhaleIslandClaimResult(
       serialNo: 17,
       githubId: 23,
@@ -6162,22 +6196,14 @@ void main() {
       if (request.url.path == '/api/island/claim') throw http.ClientException('The claim response was lost');
     };
 
-    await expectLater(guest.actions.publishCard(draft), _failsWith(SocialFailure.offline));
-    expect(worker.claimHeaders, hasLength(1));
-    expect(worker.cards[guest.id], previousWire);
-    expect(guest.state.card!.githubLogin, isNull);
-    expect(guest.state.draft!.githubLogin, login);
-    expect(guest.state.hostingPending, isFalse);
-
-    guest.afterResponse = null;
     await guest.actions.publishCard(draft);
     final hosted = await guest.codec.verify(jsonDecode(utf8.decode(worker.cards[guest.id]!)));
     expect(hosted.card.githubLogin, login);
     expect(guest.state.draft, isNull);
-    expect(worker.claimHeaders, hasLength(2));
+    expect(worker.claimHeaders, isEmpty);
   });
 
-  test('cold-start drafts use restored settings and claim only the matching signed-in account', () async {
+  test('cold-start drafts use restored settings without sending account credentials', () async {
     final issuer = await SocialIdentity.load(MemorySecretStore());
     const dna = WhaleIslandDna.defaultPreview;
     const login = 'river';
@@ -6218,10 +6244,10 @@ void main() {
     await guest.actions.publishCard(guest.state.draft!);
     final hosted = utf8.decode(worker.cards[guest.id]!);
     final signed = await guest.codec.verify(jsonDecode(hosted));
-    expect(worker.claimHeaders, ['Bearer $token']);
+    expect(worker.claimHeaders, isEmpty);
     expect(signed.card.githubLogin, login);
-    expect(signed.card.island?.serialNo, 17);
-    expect(worker.claimedFishIds, [guest.id]);
+    expect(signed.card.island, isNull);
+    expect(worker.claimedFishIds, isEmpty);
     expect(hosted, isNot(contains(token)));
 
     // A registry without a deployed signing key still returns the claim;
@@ -6240,7 +6266,7 @@ void main() {
     await guest.actions.draftCard();
     await guest.actions.publishCard(guest.state.draft!);
     expect(guest.state.card?.island, isNull);
-    expect(worker.claimHeaders, hasLength(2));
+    expect(worker.claimHeaders, isEmpty);
   });
 
   test('hiding a published card completes while a new draft is still running', () async {

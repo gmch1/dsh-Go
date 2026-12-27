@@ -19,6 +19,7 @@ import 'agent_live_state.dart';
 import 'connection_state.dart';
 import 'engine_error_text.dart';
 import 'hosts_state.dart';
+import 'remote_build.dart';
 
 String get _scanLang => appL10n.localeName.startsWith('zh') ? 'zh' : 'en';
 
@@ -418,7 +419,8 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
         clearError: state.snapshot == null,
       );
 
-      final phase1 = await _fetchPhase1(connection, force: force);
+      final result = await _fetchPhase1(connection, force: force);
+      final phase1 = remoteBuild && result != null ? remoteCatalog(result) : result;
       if (!ref.mounted || gen != _generation) return;
       if (phase1 == null) {
         if (state.snapshot == null) {
@@ -511,7 +513,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
         if (raw != null && raw.isNotEmpty) {
           final parsed = AgentBackendsSnapshot.fromJson(jsonDecode(raw));
           if (parsed.backends.isNotEmpty) {
-            cached = _stripCheckingFromCache(parsed);
+            cached = _stripCheckingFromCache(remoteBuild ? remoteCatalog(parsed) : parsed);
             mem[memKey] = cached;
           }
         }
@@ -535,7 +537,12 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
   /// for older Hosts that reject `mode`. Returns null if unsupported.
   Future<AgentBackendsSnapshot?> _fetchPhase1(HostConnection connection, {required bool force}) async {
     try {
-      return await connection.client.agentBackends(lang: _scanLang, refresh: force, mode: 'fast');
+      return await connection.client.agentBackends(
+        lang: _scanLang,
+        refresh: force,
+        only: remoteBuild ? remoteAgents.toList() : null,
+        mode: 'fast',
+      );
     } on DshRemoteException catch (error) {
       if (error.code == 'agent-backends/unsupported') return null;
       if (error.code == 'agent-backends/bad-request') {

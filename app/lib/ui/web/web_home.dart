@@ -41,8 +41,6 @@ import '../../state/ui_mode_state.dart';
 import '../bots/bot_alerts.dart';
 import '../common/discard_guard.dart';
 import '../common/empty_view.dart';
-import '../companion/companion_tasks_page.dart';
-import '../companion/companion_page.dart';
 import '../forum/forum_link_host.dart';
 import '../notify/chat_alert_host.dart';
 import '../pets/pet_settings_page.dart';
@@ -394,19 +392,9 @@ class _WebEntryHostState extends ConsumerState<WebEntryHost> {
         // The page follows the current conversation (WebHome).
         ref.read(activeHostProvider.notifier).select(host);
         ref.read(currentSessionProvider.notifier).select(sessionId);
-      case OpenCompanionTaskEntry(:final taskId, :final taskRev):
-        if (mounted) {
-          await Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute<void>(
-              builder: (_) => CompanionTasksPage(taskId: taskId, openedRevision: taskRev),
-            ),
-          );
-        }
-      case CompanionAssistantEntry():
-        if (mounted) await openCompanionAssistant(context, ref, entry);
-      case OpenCompanionEntry(:final room):
-        // As on the native home: her room, never the page's conversation.
-        if (room && mounted) await showCompanionRoom(context, ref);
+      // Ignore stale shortcuts and notifications from builds with a companion.
+      case OpenCompanionTaskEntry() || CompanionAssistantEntry() || OpenCompanionEntry():
+        return;
     }
   }
 

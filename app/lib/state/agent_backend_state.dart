@@ -19,6 +19,7 @@ import 'attachments.dart' show DraftAttachment, withUploadedFiles;
 import 'chat_state.dart' show PendingPrompt, SendMode;
 import 'connection_state.dart';
 import 'hosts_state.dart';
+import 'remote_build.dart';
 import 'sessions_state.dart';
 import 'workspaces_state.dart';
 
@@ -204,6 +205,7 @@ class AgentBackendChoiceController extends Notifier<String?> {
   }
 
   Future<void> select(String? backendId) async {
+    if (remoteBuild && backendId != null && !remoteAgents.contains(backendId)) return;
     ++_seq;
     final key = _key;
     state = backendId;
@@ -245,7 +247,7 @@ final agentBackendsProvider = FutureProvider.autoDispose<AgentBackendsSnapshot?>
   controller.ensureActivated();
   final scan = ref.watch(agentBackendsScanProvider);
   if (!scan.supported) return null;
-  if (scan.snapshot != null) return scan.snapshot;
+  if (scan.snapshot case final snapshot?) return remoteBuild ? remoteCatalog(snapshot) : snapshot;
   if (scan.error != null) {
     return Future<AgentBackendsSnapshot?>.error(scan.error!, scan.stackTrace ?? StackTrace.current);
   }
@@ -272,7 +274,8 @@ final activeHostHasNativeDshProvider = Provider<bool>((ref) {
 /// agents-only SSH host that has no native DSH) and the Host either can run external
 /// agents or is still connecting (avoiding a cold-start DSH flash).
 final activeAgentBackendProvider = Provider<String?>((ref) {
-  final choice = ref.watch(agentBackendChoiceProvider);
+  final selected = ref.watch(agentBackendChoiceProvider);
+  final choice = remoteBuild && !remoteAgents.contains(selected) ? null : selected;
   final connection = ref.watch(agentBackendsConnectionProvider);
   if (choice != null) {
     if (connection == null) return choice;

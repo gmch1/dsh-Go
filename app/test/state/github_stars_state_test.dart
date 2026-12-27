@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dsh_app/state/github_stars_state.dart';
+import 'package:dsh_app/update/update_config.dart' show updateRepo;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -28,42 +29,29 @@ void main() {
     Future<int?> read(int result, int calls) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      expect(await _refresh(container, (_) => http.Response(jsonEncode({'stars': result}), 200)), hasLength(calls));
+      expect(await _refresh(container, (_) => http.Response(jsonEncode({'stargazers_count': result}), 200)), hasLength(calls));
       return container.read(githubStarsProvider);
     }
 
     expect(await read(100, 1), 100);
     expect(await read(101, 0), 100);
-    SharedPreferences.setMockInitialValues({'public_count:https://go.chimneys.ai/api/github/stars': ['0', '100']});
+    SharedPreferences.setMockInitialValues({'public_count:https://api.github.com/repos/$updateRepo': ['0', '100']});
     expect(await read(102, 1), 102);
   });
 
-  test('the share host answers, and GitHub is not asked', () async {
+  test('only GitHub receives the count request', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    final asked = await _refresh(container, (_) => http.Response(jsonEncode({'stars': 41460}), 200));
+    final asked = await _refresh(container, (_) => http.Response(jsonEncode({'stargazers_count': 41460}), 200));
     expect(container.read(githubStarsProvider), 41460);
-    expect(asked, ['go.chimneys.ai']);
-  });
-
-  test('with the share host turned away by GitHub, the phone asks GitHub itself', () async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    final asked = await _refresh(
-      container,
-      (url) => url.host == 'api.github.com'
-          ? http.Response(jsonEncode({'stargazers_count': 41461}), 200)
-          : http.Response(jsonEncode({'error': 'unavailable'}), 503),
-    );
-    expect(container.read(githubStarsProvider), 41461);
-    expect(asked, ['go.chimneys.ai', 'api.github.com']);
+    expect(asked, ['api.github.com']);
   });
 
   test('asks at most once in ten minutes, answered or not', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    expect(await _refresh(container, (_) => http.Response('', 503)), hasLength(2));
+    expect(await _refresh(container, (_) => http.Response('', 503)), hasLength(1));
     expect(container.read(githubStarsProvider), isNull);
-    expect(await _refresh(container, (_) => http.Response(jsonEncode({'stars': 1}), 200)), isEmpty);
+    expect(await _refresh(container, (_) => http.Response(jsonEncode({'stargazers_count': 1}), 200)), isEmpty);
   });
 }

@@ -4,6 +4,7 @@
 // there.
 
 import '../../../l10n/l10n.dart';
+import '../../../state/remote_build.dart';
 import '../../features/feature_catalog.dart' show FeatureItem, FeatureSection;
 import '../index/spots.dart';
 
@@ -210,6 +211,10 @@ class SettingsSearchIndex {
       en,
     ];
     for (final spot in spots) {
+      if (remoteBuild &&
+          (spot.page == SettingsPageId.engine || spot.opens == SettingsPageId.engine || spot == Spots.pairComputer || spot == Spots.usageStats)) {
+        continue;
+      }
       if (desktop && _hiddenOnDesktop(spot)) continue;
       if (!desktop && !androidFeatures && SettingsIndex.androidOnly(spot) && !(ios && spot.iosToo)) continue;
       if ((desktop || androidFeatures || ios) && spot.ohosOnly) continue;

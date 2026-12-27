@@ -280,6 +280,10 @@ class EasterEggState {
 
   bool get isUnlocked => unlockedAtMs != null;
   bool get isStargazer => stargazer != null;
+  // Legacy records still decode, but the retired island never counts toward the cabinet.
+  static final visibleBadges = EasterEggBadgeId.values.where((id) => id != EasterEggBadgeId.stargazer);
+  int get visibleUnlockedCount => visibleBadges.where(hasBadge).length;
+
   int get unlockedCount => badges.length;
   bool hasBadge(EasterEggBadgeId id) => badges.containsKey(id);
   int? badgeUnlockedAtMs(EasterEggBadgeId id) => badges[id];

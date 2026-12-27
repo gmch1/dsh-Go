@@ -7,7 +7,6 @@ import 'package:dsh_app/companion/social/social_identity.dart' show socialIdenti
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/state/market_stats.dart';
 import 'package:dsh_app/state/plugins_state.dart';
-import 'package:dsh_app/usage/usage_stats.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -303,57 +302,6 @@ void main() {
       expect(container.read(marketItemStatsProvider(target)).reactionCount('stable'), 1);
     });
 
-    test('reportInstall respects anonymous usage toggle and never throws on network error', () async {
-      final store = MemorySecretStore();
-      final sent = <String>[];
-      var shouldFail = false;
-      final mockHttp = MockClient((request) async {
-        sent.add('${request.method} ${request.url.path} ${request.body}');
-        if (shouldFail) throw const SocketException('offline');
-        return http.Response(
-          jsonEncode({'target': 'plugin:demo-pkg', 'downloads': 12, 'likes': 3, 'counted': true}),
-          200,
-        );
-      });
-
-      // Enabled by default -> sends install report.
-      final container = ProviderContainer(
-        overrides: [
-          marketVoterIdentityStoreProvider.overrideWithValue(store),
-          marketApiHttpClientProvider.overrideWithValue(mockHttp),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await container.read(marketEngagementProvider.notifier).reportInstall('plugin:demo-pkg');
-      expect(sent, hasLength(1));
-      expect(sent.single, contains('POST /api/market/v1/install'));
-      expect(container.read(marketItemStatsProvider('plugin:demo-pkg')).downloads, 12);
-
-      // Network failure -> swallowed silently without throwing.
-      shouldFail = true;
-      await container.read(marketEngagementProvider.notifier).reportInstall('plugin:demo-pkg');
-      expect(sent, hasLength(2));
-
-      // Disabled via anonymous stats preference -> zero requests sent.
-      shouldFail = false;
-      sent.clear();
-      await container.read(usageStatsProvider.notifier).setEnabled(false);
-      await container.read(marketEngagementProvider.notifier).reportInstall('plugin:demo-pkg');
-      expect(sent, isEmpty);
-
-      // Persisted opt-out respected even on a fresh container before UsageStatsController finishes _load().
-      final fresh = ProviderContainer(
-        overrides: [
-          marketVoterIdentityStoreProvider.overrideWithValue(store),
-          marketApiHttpClientProvider.overrideWithValue(mockHttp),
-        ],
-      );
-      addTearDown(fresh.dispose);
-      await fresh.read(marketEngagementProvider.notifier).reportInstall('plugin:demo-pkg');
-      expect(sent, isEmpty);
-    });
-
     test('syncMyEngagement pulls GET /api/market/v1/me and degrades silently offline', () async {
       final store = MemorySecretStore();
       var offline = false;
@@ -467,7 +415,7 @@ void main() {
     });
     tearDown(() => client.close());
 
-    test('reports fresh installs only; skips replaceInstalled updates and localArchive installs', () async {
+    test('no install reports for fresh, upgraded or local plugins', () async {
       final reported = <String>[];
       final mockHttp = MockClient((request) async {
         if (request.url.path == '/api/market/v1/install') {
@@ -486,13 +434,13 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      // Fresh install -> reported.
+      // Fresh install must also stay private.
       final freshJob = await container.read(pluginInstallsProvider.notifier).install(
         const PluginInstallRequest(name: 'novel-writer', spec: 'novel-writer@1.0.2'),
       );
       expect(freshJob.phase, PluginInstallPhase.succeeded);
       await pumpEventQueue();
-      expect(reported, ['plugin:novel-writer']);
+      expect(reported, isEmpty);
 
       // Upgrade (replaceInstalled: true) -> NOT reported.
       final upgradeJob = await container.read(pluginInstallsProvider.notifier).install(
@@ -500,7 +448,7 @@ void main() {
       );
       expect(upgradeJob.phase, PluginInstallPhase.succeeded);
       await pumpEventQueue();
-      expect(reported, ['plugin:novel-writer']);
+      expect(reported, isEmpty);
 
       // Local tarball (localArchive: true) -> NOT reported.
       final localJob = await container.read(pluginInstallsProvider.notifier).install(
@@ -508,7 +456,7 @@ void main() {
       );
       expect(localJob.phase, PluginInstallPhase.succeeded);
       await pumpEventQueue();
-      expect(reported, ['plugin:novel-writer']);
+      expect(reported, isEmpty);
     });
   });
 }

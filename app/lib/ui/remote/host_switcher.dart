@@ -5,19 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/platform.dart';
 import '../../l10n/l10n.dart';
-import '../../runtime/local_footprint.dart';
-import '../../runtime/runtime_state.dart';
-import '../../state/computers_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
-import '../../state/slim_mode_state.dart';
-import '../../state/unified_hosts.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 import '../common/status_chip.dart';
-import '../companion/companion_page.dart';
 import '../hive/hive_entry.dart';
-import '../onboarding/local_install.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -91,13 +84,6 @@ class HostSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final active = ref.watch(activeHostProvider);
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
-    final computers = ref.watch(computersProvider.select((s) => s.computers));
-    final onThisComputer = ref.watch(thisHostPlaceProvider) != null;
-    final account = ref.watch(relayAccountProvider).value;
-    final relayHosts = account?.signedIn == true ? account!.hosts : const <RelayHost>[];
-    final unmergedRelays = unmergedRelayHosts(relayHosts, computers);
-    final companion = ref.watch(slimModeProvider.select((s) => s.shows(SlimFeature.companion)));
-
     Future<void> pick(HostRef host) async {
       if (host == active) {
         Navigator.of(context).pop();
@@ -106,17 +92,6 @@ class HostSheet extends ConsumerWidget {
       final navigator = Navigator.of(context);
       final ok = await activateHost(context, ref, host);
       if (ok && navigator.mounted) navigator.pop();
-    }
-
-    // 本机 without its runtime: the row installs it, and switches to it once
-    // installed (leaving the install page keeps the current host). A build
-    // without the runtime has no 本机 row at all.
-    final localMissing = ref.watch(localRuntimeProvider.select((s) => s.status.runtimeMissing));
-    final localAvailable = ref.watch(localRuntimeProvider.select((s) => s.available));
-    void installLocal() {
-      final navigator = Navigator.of(context);
-      navigator.pop();
-      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const LocalInstallPage(useWhenDone: true))));
     }
 
     return SafeArea(
@@ -132,34 +107,6 @@ class HostSheet extends ConsumerWidget {
               SheetGroup(
                 margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
                 children: [
-                  if (localAvailable)
-                    _HostRow(
-                      host: HostRef.local,
-                      title: l10n.commonThisPhone,
-                      subtitle: l10n.remoteThisPhoneDsh,
-                      active: active.isLocal,
-                      onTap: localMissing ? installLocal : () => pick(HostRef.local),
-                    ),
-                  if (onThisComputer)
-                    _HostRow(
-                      host: HostRef.thisComputer,
-                      title: l10n.computerThisComputer,
-                      subtitle: '',
-                      active: active.isThisComputer,
-                      onTap: () => pick(HostRef.thisComputer),
-                    ),
-                  for (final c in computers)
-                    () {
-                      final matchedRelay = matchingRelayHost(c, relayHosts);
-                      return _HostRow(
-                        host: HostRef.computer(c.id),
-                        title: c.name,
-                        subtitle: unifiedComputerSubtitle(c, matchingRelay: matchedRelay, l10n: l10n),
-                        active: active == HostRef.computer(c.id),
-                        relay: matchedRelay != null && matchedRelay.online ? matchedRelay : null,
-                        onTap: () => pick(HostRef.computer(c.id)),
-                      );
-                    }(),
                   for (final h in ssh)
                     _HostRow(
                       host: HostRef.ssh(h.id),
@@ -167,17 +114,6 @@ class HostSheet extends ConsumerWidget {
                       subtitle: 'SSH · ${h.address}',
                       active: active == HostRef.ssh(h.id),
                       onTap: () => pick(HostRef.ssh(h.id)),
-                    ),
-                  for (final h in unmergedRelays)
-                    _HostRow(
-                      host: HostRef.relay(h.id, name: h.name),
-                      title: h.name,
-                      subtitle: h.platform == null
-                          ? l10n.remoteRemoteLabel
-                          : l10n.remoteRemotePlatform(RelayHost.platformLabel(h.platform!)),
-                      active: active == HostRef.relay(h.id),
-                      relay: h,
-                      onTap: () => pick(HostRef.relay(h.id, name: h.name)),
                     ),
                 ],
               ),
@@ -187,27 +123,13 @@ class HostSheet extends ConsumerWidget {
                 children: [
                   // The hive is a tap from the drawer: all the agents of all Hosts, and their rooms.
                   if (!isDesktop) const HiveEntryTile(),
-                  if (companion)
-                    SettingsTile(
-                      icon: AppIcons.pet,
-                      tinted: false,
-                      title: l10n.companionTitle,
-                      subtitle: l10n.companionEntrySubtitle,
-                      onTap: () {
-                        final navigator = Navigator.of(context);
-                        navigator.pop();
-                        unawaited(
-                          navigator.push(MaterialPageRoute<void>(builder: (_) => const CompanionPage(sections: true))),
-                        );
-                      },
-                    ),
                   SettingsTile(
-                    icon: ssh.isEmpty && unmergedRelays.isEmpty && computers.isEmpty ? AppIcons.add : AppIcons.configure,
+                    icon: ssh.isEmpty ? AppIcons.add : AppIcons.configure,
                     tinted: false,
-                    title: ssh.isEmpty && unmergedRelays.isEmpty && computers.isEmpty
+                    title: ssh.isEmpty
                         ? l10n.remoteConnectComputer
                         : l10n.remoteManageHosts,
-                    subtitle: ssh.isEmpty && unmergedRelays.isEmpty && computers.isEmpty
+                    subtitle: ssh.isEmpty
                         ? l10n.remoteConnectionMethods
                         : null,
                     onTap: () {
@@ -233,7 +155,6 @@ class _HostRow extends ConsumerWidget {
     required this.subtitle,
     required this.active,
     required this.onTap,
-    this.relay,
   });
 
   final HostRef host;
@@ -241,7 +162,6 @@ class _HostRow extends ConsumerWidget {
   final String subtitle;
   final bool active;
   final VoidCallback onTap;
-  final RelayHost? relay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -251,8 +171,6 @@ class _HostRow extends ConsumerWidget {
     // would cost a login).
     final HostStatusView? view = host.isLocal || active
         ? watchHostStatus(ref, host)
-        : relay != null
-        ? HostStatusView.ofRelayHost(relay!)
         : null;
     return Semantics(
       key: ValueKey('host-row-${host.kind.name}-${host.id}'),

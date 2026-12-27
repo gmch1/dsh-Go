@@ -8,6 +8,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'agent_backend_state.dart';
+import 'remote_build.dart';
 
 /// The agent sessions alive on the active Host. Read without detecting any
 /// agent (detecting one may start it), so it is cheap to ask again; watched
@@ -17,7 +18,8 @@ final agentLiveProvider = FutureProvider.autoDispose<List<AgentLiveSession>>((re
   if (connection == null || !connection.client.canReachAgentBackends) return const [];
   // A turn starting or ending here changes a row.
   ref.watch(agentChatProvider.select((v) => (v.session?.key, v.running)));
-  return (await connection.client.agentBackends(only: const [])).live;
+  final snapshot = await connection.client.agentBackends(only: const []);
+  return (remoteBuild ? remoteCatalog(snapshot) : snapshot).live;
 });
 
 /// The Host's own limits on sessions; null where it has none to set (an

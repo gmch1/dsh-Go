@@ -273,7 +273,7 @@ void main() {
     }
   });
 
-  test('the real claim retries identity loading after a read failure', () async {
+  test('legacy claim stays offline after identity recovery', () async {
     final source = _IdentityStore();
     final saved = source.values[socialIdentityKey]!;
     var posts = 0;
@@ -312,9 +312,8 @@ void main() {
       expect(posts, 0);
       source.unavailable = false;
 
-      final result = await claim().timeout(const Duration(seconds: 5));
-      expect(result.fishId, _fishId);
-      expect(posts, 1);
+      await expectLater(claim(), throwsA(isA<WhaleIslandClaimException>()));
+      expect(posts, 0);
       _expectPreserved(source, saved);
     } finally {
       container.dispose();

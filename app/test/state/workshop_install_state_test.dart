@@ -11,17 +11,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'workshop_state_support.dart';
 
 class _SpyEngagementController extends MarketEngagementController {
-  final reported = <String>[];
-  bool shouldThrow = false;
+  bool observed = false;
 
   @override
-  MarketEngagementState build() => const MarketEngagementState(loaded: true);
-
-  @override
-  Future<void> reportInstall(String target) async {
-    reported.add(target);
-    if (shouldThrow) throw StateError('telemetry boom');
+  MarketEngagementState build() {
+    observed = true;
+    return const MarketEngagementState(loaded: true);
   }
+
 }
 
 void main() {
@@ -318,7 +315,7 @@ void main() {
     }
   });
 
-  test('successful install fires reportInstall without blocking installation', () async {
+  test('successful install does not initialize tracking', () async {
     final packages = StatePackages(), client = StateClient();
     final repository = StateRepository(client, packages);
     final spy = _SpyEngagementController();
@@ -331,7 +328,7 @@ void main() {
       final entry = stateEntry(kind: 'theme', id: 'cobalt-codex');
       expect(await container.read(workshopInstallProvider.notifier).install(entry), isTrue);
       expect(container.read(workshopInstallProvider).phase, WorkshopInstallPhase.succeeded);
-      expect(spy.reported, ['workshop:theme/cobalt-codex']);
+      expect(spy.observed, isFalse);
     } finally {
       container.dispose();
     }

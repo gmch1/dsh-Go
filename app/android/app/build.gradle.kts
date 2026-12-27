@@ -29,7 +29,7 @@ check(!(sideBuild && runBuild)) { "DSH_SIDE_BUILD and DSH_RUN_BUILD cannot both 
 val variantSuffix = when {
     runBuild -> ".run"
     sideBuild -> ".test"
-    else -> ""
+    else -> ".remote"
 }
 // Static shortcuts name their target package literally; side/run
 // resources get a copy naming their own, and run builds also get a distinct
@@ -83,13 +83,6 @@ abstract class VariantResources : DefaultTask() {
     }
 }
 
-// Per-ABI runtime bundles produced by runtime/build-runtime.sh.
-val runtimeOut = rootProject.file("../../runtime/out")
-// libtawcroot.so for the opt-in tawcroot launch method (runtime/tawcroot/build.py; missing = unavailable).
-val tawcrootOut = rootProject.file("../../runtime/out-tawcroot")
-// libdsh-pty.so for interactive UID 0 PTY sessions (runtime/root-pty/build.py; missing = unavailable).
-val rootPtyOut = rootProject.file("../../runtime/out-root-pty")
-
 // versionCode is the build minute, same encoding as tooling/build_number.py:
 // (year - 2026) * 10^8 + MMDDhhmm at UTC+8. tooling/build-apk.sh passes it as
 // --build-number; this covers builds that skip the script (flutter run, the
@@ -124,13 +117,12 @@ android {
         manifestPlaceholders["appLabel"] = when {
             runBuild -> "DSH Run"
             sideBuild -> "DSH Go 测试"
-            else -> "DSH Go"
+            else -> "DSH Go 远程"
         }
         // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
         minSdk = 26
-        // Target 28 like Termux, so the API 29+ exec restriction on app-private
-        // files does not apply to binaries inside the rootfs.
         targetSdk = 28
+        buildConfigField("boolean", "LOCAL_RUNTIME", "false")
         versionCode = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
         versionName = flutter.versionName
     }
@@ -147,21 +139,7 @@ android {
         }
     }
 
-    sourceSets {
-        getByName("main") {
-            jniLibs.srcDir(File(tawcrootOut, "jniLibs"))
-            jniLibs.srcDir(File(rootPtyOut, "jniLibs"))
-        }
-        getByName("arm64") {
-            assets.srcDir(File(runtimeOut, "arm64-v8a/assets"))
-            jniLibs.srcDir(File(runtimeOut, "arm64-v8a/jniLibs"))
-        }
-        getByName("x64") {
-            assets.srcDir(File(runtimeOut, "x86_64/assets"))
-            jniLibs.srcDir(File(runtimeOut, "x86_64/jniLibs"))
-        }
-    }
-
+    // Keep the remote Agent Host assets in Flutter, never embed a phone Linux runtime.
     packaging {
         // proot and friends ship as lib*.so; they must be extracted to
         // nativeLibraryDir so they can be executed.
