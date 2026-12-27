@@ -173,19 +173,6 @@ void main() {
     },
   );
 
-  // Public builds: 稍后 / 去 Star / 立即更新.
-  goldenBoth(
-    'update_sheet_star',
-    () => const _AboutPage(),
-    overrides: () => [
-      ..._overrides(FakeUpdate(_offer())),
-      starPromptGateProvider.overrideWithValue(true),
-      starPromptStoreProvider.overrideWithValue(_StarStore()),
-    ],
-    before: (tester) async {
-      await _openSheet(tester);
-    },
-  );
 
   goldenBoth(
     'update_sheet_downloading',
@@ -243,7 +230,7 @@ void main() {
       expect(find.text('立即更新'), findsOneWidget);
     });
 
-    testWidgets('public builds ask for a star too: 去 Star opens the project, then the button goes', (tester) async {
+    testWidgets('no promotion even with the upstream star gate enabled', (tester) async {
       final opened = <Uri>[];
       final update = FakeUpdate(_offer());
       usePhoneSurface(tester);
@@ -264,11 +251,9 @@ void main() {
       );
       await tester.pump();
       await _openSheet(tester);
-      expect(find.text('去 Star'), findsOneWidget);
+      expect(find.text('去 Star'), findsNothing);
       expect(find.text('稍后'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('update-star')));
-      await tester.pump();
-      expect(opened, [starProjectPage]);
+      expect(opened, isEmpty);
       expect(find.byKey(const ValueKey('update-star')), findsNothing);
       await tester.tap(find.text('立即更新'));
       await tester.pump();
@@ -400,7 +385,7 @@ void main() {
     });
   });
 
-  testWidgets('设置 marks 关于 DSH Go; the rows are on that page', (tester) async {
+  testWidgets('设置 omits upstream updates and opens About', (tester) async {
     usePhoneSurface(tester);
     await tester.pumpWidget(
       goldenApp(
@@ -412,14 +397,14 @@ void main() {
     await tester.pump();
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -5000));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.widgetWithText(UpdateBadge, '有新版本'), findsOneWidget);
+    expect(find.widgetWithText(UpdateBadge, '有新版本'), findsNothing);
     await tester.ensureVisible(find.text('关于 DSH Go'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('关于 DSH Go'));
     await tester.pumpAndSettle();
     expect(find.byType(AboutPage), findsOneWidget);
-    expect(find.byType(AppUpdateTiles), findsOneWidget);
-    expect(find.widgetWithText(UpdateBadge, '新版本 1.2.0'), findsOneWidget);
+    expect(find.byType(AppUpdateTiles), findsNothing);
+    expect(find.widgetWithText(UpdateBadge, '新版本 1.2.0'), findsNothing);
   });
 
   group('launch check', () {

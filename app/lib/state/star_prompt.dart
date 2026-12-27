@@ -26,8 +26,8 @@ import 'phone_state.dart' show phoneChannelProvider;
 import 'sessions_state.dart' show currentSessionProvider;
 import 'voice_state.dart';
 
-/// The release switch: `--dart-define=DSH_STAR_PROMPT=true` on the public build.
-const starPromptEnabled = bool.fromEnvironment('DSH_STAR_PROMPT');
+/// This fork never solicits GitHub stars, even with upstream build flags.
+const starPromptEnabled = false;
 
 /// The switch as the app reads it (tests turn it on).
 final starPromptGateProvider = Provider<bool>((ref) => starPromptEnabled);

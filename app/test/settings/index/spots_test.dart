@@ -24,6 +24,13 @@ void main() {
     expect(settingsPage(entry.opens!), isA<AndroidShellPage>());
   });
 
+  test('retired promotion and update links are absent from search', () {
+    final ids = SettingsIndex.spots.map((s) => s.id);
+    for (final id in ['star', 'update-check', 'update-auto']) {
+      expect(ids, isNot(contains(id)));
+    }
+  });
+
   test('ids are unique', () {
     final ids = [for (final s in SettingsIndex.spots) s.id];
     expect(ids.toSet().length, ids.length);

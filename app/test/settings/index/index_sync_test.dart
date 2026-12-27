@@ -53,17 +53,8 @@ import '../../shell/golden_harness.dart';
 /// Rows that carry no spot on purpose, by page: a choice in a list (the
 /// list's spot covers it) or a row that only shows for a moment.
 final Map<SettingsPageId, List<String Function(L10n)>> _unlisted = {
-  // 鲸屿 opens a 3D keepsake, not a setting to look up.
-  SettingsPageId.hub: [(l) => l.whaleIslandSettingsEntryTitle],
-  // The author's profiles are links, not settings to look up.
-  SettingsPageId.about: [
-    (l) => l.whaleIslandSettingsEntryTitle,
-    (_) => AppInfo.author,
-    (l) => l.hubAboutWebsite,
-    (l) => l.hubAboutBilibili,
-    (l) => l.hubAboutX,
-    (l) => l.hubAboutGithub,
-  ],
+  // Original author credit is a plain label.
+  SettingsPageId.about: [(_) => AppInfo.author],
   SettingsPageId.performance: [
     (l) => l.performanceAuto,
     (l) => l.performanceFull,

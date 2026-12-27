@@ -133,7 +133,19 @@ for section in ('files', 'harmony'):
             page.unlink()
             continue
         lines = []
+        about = False
         for line in page.read_text().splitlines(keepends=True):
+            if path.endswith('10-settings.md') and 'dshgo://open/about)' in line:
+                about = True
+                lines.append(line)
+                lines.append('  - 查看版本、构建号和开源许可。请通过商店更新。\n' if path.startswith('zh/')
+                             else '  - View the version, build number and licenses. Update through the store.\n')
+                continue
+            if about and line.startswith('  '):
+                continue
+            about = False
+            if path.endswith('01-chat.md'):
+                line = line.replace('与项目 GitHub Star 计数', '').replace(', and live GitHub Star count', '')
             if '鲸屿' in line or 'Whale Island' in line:
                 if path == 'SKILL.md':
                     line = line.replace('「门廊怎么串门结契」「鲸屿 3D 小屋怎么领」', '').replace(

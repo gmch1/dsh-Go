@@ -73,7 +73,7 @@ flowchart TB
 
 ## 1. 仓库顶层地图
 
-本 fork 的 Android 远程版沿用 `app/lib/ui/remote/remote_screen.dart`、`app/lib/ui/shell/home_shell.dart` 和原版聊天页。启动时未选择主机则进入远程主机列表。原生 DSH 通过远程 DSH Web 连接，Codex 与 Antigravity 通过远程 Agent Host 连接。引擎范围见 `app/lib/state/remote_build.dart`。Android 打包排除本地 Linux 运行包及其启动工具，保留上传到远端所需的 Agent Host 资源。远程版不展示鲸屿入口、成就和作者编号，不打包其场景和字体，不发起认领和统计请求。旧存档仍可解析。该版本也移除了鲸娘皮肤、伙伴小屋、伙伴社交同步和 Android 常驻、提醒、通知监听与助手组件，保留普通宠物和共享语音能力。
+本 fork 的 Android 远程版沿用 `app/lib/ui/remote/remote_screen.dart`、`app/lib/ui/shell/home_shell.dart` 和原版聊天页。启动时未选择主机则进入远程主机列表。原生 DSH 通过远程 DSH Web 连接，Codex 与 Antigravity 通过远程 Agent Host 连接。引擎范围见 `app/lib/state/remote_build.dart`。Android 打包排除本地 Linux 运行包及其启动工具，保留上传到远端所需的 Agent Host 资源。远程版通过商店更新，版本名使用 rc1、rc2 等递增后缀。关于页保留版本、原作者署名和开源许可，移除上游更新入口、个人推广及求星弹窗。到访日历不请求 GitHub 星数。远程版不展示鲸屿入口、成就和作者编号，不打包其场景和字体，不发起认领和统计请求。旧存档仍可解析。该版本也移除了鲸娘皮肤、伙伴小屋、伙伴社交同步和 Android 常驻、提醒、通知监听与助手组件，保留普通宠物和共享语音能力。
 
 远程版只从 SSH 建立主机连接。停用 DSH Remote 账号、官方中继、扫码配对和酒馆，旧主机和启动偏好不会唤起它们。启动时仅清理旧的 usage_stats_ 偏好，不生成统计安装标识，不发送日活、事件、Token 用量或市场安装统计。远端引擎自己的数据处理依旧由各主机配置决定。用户选择的外部图片、分享、社区与市场操作仍可能联网。下文涉及本地运行环境、伙伴、酒馆、中继和遥测的内容描述上游架构。
 
