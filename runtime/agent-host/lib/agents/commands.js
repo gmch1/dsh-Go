@@ -135,7 +135,7 @@ export function createAgentCommands(hub, {
   push = () => {},
   catalog = async (backend, { cwd, locale }) => ({ sessions: await hub.sessions(backend, { cwd, locale }) }),
 } = {}) {
-  return {
+  const commands = {
     /** `defaults`: agent -> {model?, mode?, effort?}, for sessions agents open for each other. */
     async 'peer-defaults'(message) {
       const { defaults } = message;
@@ -598,6 +598,19 @@ export function createAgentCommands(hub, {
       return hub.putFile(str(message.key, 1024) ?? '', { name, data, upload: str(message.upload, 64), more: message.more === true });
     },
   };
+  if (!hub.privateHost) return commands;
+  for (const name of ['install', 'custom-agent-add', 'custom-agent-remove', 'backend-path-set']) delete commands[name];
+  commands['custom-agents'] = async () => ({ agents: [] });
+  // Reject unsupported engines before the login and credentials handlers see them.
+  for (const [name, run] of Object.entries(commands)) {
+    commands[name] = message => {
+      if (message?.backend !== undefined && !['codex', 'acp:agy', 'acp:dsh'].includes(message.backend)) {
+        throw new AgentError('unknown-backend', 'backend disabled on this host');
+      }
+      return run(message);
+    };
+  }
+  return commands;
 }
 
 export function agentFailure(error) {

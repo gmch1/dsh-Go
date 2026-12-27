@@ -1,6 +1,6 @@
 {
-  "agentHostUse": "在这台电脑上运行 Agent",
-  "agentHostUseHint": "Claude、Codex 等直接在电脑上工作，手机断开也会接着做",
+  "agentHostUse": "连接远程 Agent 服务",
+  "agentHostUseHint": "请先在电脑上启动服务。关闭连接不会停止电脑上的任务。",
   "agentHostTitle": "电脑上的 Agent 服务",
   "agentHostInstalling": "正在安装到电脑…",
   "agentHostStarting": "正在启动…",

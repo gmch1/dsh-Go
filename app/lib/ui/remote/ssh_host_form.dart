@@ -389,6 +389,14 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
         setState(() => _formError = context.l10n.commonSaveFailed);
         return;
       }
+      // The token is stored separately and does not change the SSH connection key.
+      if (_editing && config.dshMode == SshDshMode.attachOnly && _effectiveAttachToken != _savedAttachToken) {
+        final provider = hostLinkProvider(HostRef.ssh(config.id));
+        if (ref.exists(provider)) {
+          final link = ref.read(provider);
+          if (link is SshHostLink && link.status.isConnected && !link.hasDsh) link.retry();
+        }
+      }
       Navigator.of(context).pop(config);
     } catch (e) {
       if (mounted) {

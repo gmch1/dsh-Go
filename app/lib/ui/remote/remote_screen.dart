@@ -44,7 +44,12 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
     if (ref.read(activeHostProvider) == host) {
       // Tapping the active host after a failure: confirm trust if that was
       // the problem, then connect again.
-      final failed = ref.read(hostLinkStatusProvider(host)).value?.phase == HostLinkPhase.failed;
+      final status = ref.read(hostLinkStatusProvider(host)).value;
+      if (status?.isConnected == true && status?.error != null) {
+        ref.read(remoteConnectionProvider(host).notifier).retry();
+        return;
+      }
+      final failed = status?.phase == HostLinkPhase.failed;
       if (!failed) {
         navigator.maybePop();
         return;
@@ -161,9 +166,10 @@ class _ActiveCard extends ConsumerWidget {
     final name = ref.watch(hostNameProvider(active)) ?? l10n.commonRemoteHost;
     final ssh = active.kind == HostKind.ssh ? ref.watch(hostsProvider).sshById(active.id) : null;
     final error = status.error;
-    final needsSettings = ssh != null && error != null && !error.retryable;
+    final needsSettings = ssh != null && error != null && !error.retryable &&
+        (!status.isConnected || error.kind == HostLinkErrorKind.loginFailed || error.kind == HostLinkErrorKind.dshNotFound);
     void reconnect() => ref.read(remoteConnectionProvider(active).notifier).retry();
-    final failed = status.phase == HostLinkPhase.failed && error != null;
+    final showError = (status.phase == HostLinkPhase.failed || status.isConnected) && error != null;
     return OverviewCard(
       leading: OverviewGlyph(hostKindIcon(active.kind), tint: hostKindTint(active.kind)),
       title: Text(l10n.remoteActiveHost(name)),
@@ -174,7 +180,7 @@ class _ActiveCard extends ConsumerWidget {
           Flexible(child: Text(_statusLine(status, view, ssh?.address), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ],
       ),
-      footer: failed
+      footer: showError
           ? Padding(
               padding: const EdgeInsets.only(left: OverviewCard.inset, right: OverviewCard.inset - 12),
               child: LinkErrorBox(
@@ -199,6 +205,7 @@ class _ActiveCard extends ConsumerWidget {
       return why == null ? appL10n.remoteReconnectingEllipsis : appL10n.remoteReconnectReason(why);
     }
     if (status.phase == HostLinkPhase.connected) {
+      if (status.error != null) return appL10n.remoteAgentsOnlyConnected;
       if (address != null) return appL10n.remoteConnectedSsh(address);
       final path = status.network?.path ?? status.path;
       return path == null ? appL10n.remoteConnectedEncrypted : appL10n.remoteConnectedVia(path.label);

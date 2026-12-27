@@ -3215,10 +3215,10 @@ class L10nJa extends L10n {
   String get agentCustomEntryHint => 'ACP に対応したコマンドラインエージェントを追加';
 
   @override
-  String get agentHostUse => 'このパソコンでエージェントを実行';
+  String get agentHostUse => 'Agent サービスに接続';
 
   @override
-  String get agentHostUseHint => 'Claude や Codex などがパソコン上で直接動作し、スマホの接続が切れても作業を続けます';
+  String get agentHostUseHint => 'パソコンでサービスを起動してください。切断してもタスクは続行します。';
 
   @override
   String get agentHostTitle => 'パソコン上のエージェントサービス';

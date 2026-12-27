@@ -3326,11 +3326,10 @@ class L10nEn extends L10n {
   String get agentCustomEntryHint => 'Add any command-line agent that speaks ACP';
 
   @override
-  String get agentHostUse => 'Run agents on this computer';
+  String get agentHostUse => 'Connect to Agent Host';
 
   @override
-  String get agentHostUseHint =>
-      'Claude, Codex and others work on the computer itself and carry on when the phone disconnects';
+  String get agentHostUseHint => 'Start the service on your computer. Disconnecting leaves remote tasks running.';
 
   @override
   String get agentHostTitle => 'Agent service on the computer';

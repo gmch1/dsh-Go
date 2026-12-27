@@ -102,10 +102,16 @@ OUT=\$(cd "\$H" && "\$NODE" "\$H/host/versions/$hash/bin/dsh-go-agents.js" unins
     _connection = null;
   }
 
+  Future<void> disconnect() async {
+    _connection = null;
+    final forwarder = _forwarder;
+    _forwarder = null;
+    await forwarder?.close();
+  }
+
   Future<void> close() async {
     _closed = true;
-    _connection = null;
-    await _forwarder?.close();
+    await disconnect();
   }
 
   // ---------------------------------------------------------------------------

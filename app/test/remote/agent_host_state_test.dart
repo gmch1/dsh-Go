@@ -4,9 +4,12 @@
 @Timeout(Duration(minutes: 3))
 library;
 
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/remote/ssh/agent_host_package.dart';
 import 'package:dsh_app/remote/ssh/ssh_link.dart';
 import 'package:dsh_app/remote/ssh/ssh_transport.dart';
@@ -20,6 +23,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/agent_host_sources.dart';
 import 'support/local_computer.dart';
+
+class _LocalSsh extends LocalComputer {
+  _LocalSsh(super.home);
+  final _done = Completer<void>();
+  @override
+  bool get isClosed => _done.isCompleted;
+  @override
+  Future<void> get done => _done.future;
+  @override
+  void close() {
+    if (!isClosed) _done.complete();
+  }
+}
 
 class _Link extends SshHostLink {
   _Link(this._computer, SshDshMode mode)
@@ -39,7 +55,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    computer = LocalComputer(Directory.systemTemp.createTempSync('agent host '));
+    computer = _LocalSsh(Directory.systemTemp.createTempSync('agent host '));
   });
 
   /// A phone with the app version [id] of the host, connected to the computer.
@@ -71,60 +87,88 @@ void main() {
     await computer.discard();
   });
 
-  test('agents-only SSH host brings up the agent host without prior opt-in', () async {
-    final agentsOnly = phone('2.0.0+5', mode: SshDshMode.none);
-    expect(await agentsOnly.controller.connect(), isNotNull);
-    expect(agentsOnly.view().on, isTrue);
-    expect(agentsOnly.view().service?.build, agentsOnly.view().installed?.hash);
-    await agentsOnly.controller.setOn(false);
-    await computer.discard();
+  test('a newer phone only attaches and disconnects, leaving the private service intact', () async {
+    final root = '${computer.home.path}/.dsh-go';
+    final service = await Process.start('node', [
+      '../runtime/agent-host/bin/private-host.js', '--port', '0', '--data-root', '$root/agents',
+    ], environment: {'HOME': computer.home.path});
+    try {
+      await service.stdout.first.timeout(const Duration(seconds: 10));
+      final state = File('$root/host/state.json')..createSync(recursive: true);
+      final old = jsonEncode({'current': {'id': '1.0.0+1', 'hash': '0123456789abcdef'}});
+      state.writeAsStringSync(old);
+      SharedPreferences.setMockInitialValues({'agent_host.auto_update.ssh-1': true});
+      final client = phone('99.0.0+1', mode: SshDshMode.none);
+      expect(await client.controller.connect(), isNotNull);
+      await client.controller.setOn(false);
+      expect(await client.controller.connect(), isNull);
+      await client.controller.setOn(true);
+      expect(client.view().service, isNotNull);
+      expect(state.readAsStringSync(), old);
+      expect(computer.scripts, 2);
+    } finally {
+      service.kill();
+      await service.exitCode.timeout(const Duration(seconds: 10));
+      await computer.discard();
+    }
   }, skip: missingForAgentHost());
 
-  test('off until chosen; on for the phones after it; off again ends it', () async {
-    final first = phone('2.0.0+5');
-    expect(await first.controller.connect(), isNull);
-    expect(await first.controller.connect(), isNull);
-    expect(computer.scripts, 1, reason: 'looked once');
-    expect(Directory('${computer.home.path}/.dsh-go').existsSync(), isFalse);
+  for (final expired in [false, true]) {
+    test('saved SSH still lists independent engines when DSH is ${expired ? "unauthorized" : "offline"}', () async {
+      final dsh = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final port = dsh.port;
+      if (expired) {
+        dsh.listen((request) async {
+          request.response.statusCode = 401;
+          await request.response.close();
+        });
+      } else {
+        await dsh.close(force: true);
+      }
+      final service = await Process.start('node', [
+        '../runtime/agent-host/bin/private-host.js', '--port', '0', '--data-root', '${computer.home.path}/.dsh-go/agents',
+      ], environment: {'HOME': computer.home.path});
+      final container = ProviderContainer(overrides: [
+        secretStoreProvider.overrideWithValue(MemorySecretStore()),
+        networkKicksProvider.overrideWithValue(const Stream.empty()),
+        sshTransportFactoryProvider.overrideWithValue((params, verify) async => computer),
+      ]);
+      try {
+        await service.stdout.first.timeout(const Duration(seconds: 10));
+        final hosts = container.read(hostsProvider.notifier);
+        await hosts.ready;
+        await hosts.saveSsh(
+          SshHostConfig(id: host.id, name: 'test', host: 'pc', user: 'me',
+              dshMode: SshDshMode.attachOnly, remotePort: port),
+          secrets: const SshSecrets(password: 'pw', attachToken: 'expired'),
+        );
+        container.listen(remoteConnectionProvider(host), (_, _) {});
+        final connection = (await container.read(remoteConnectionProvider(host).future))!;
+        expect(connection.hasDsh, isFalse);
+        final catalog = await connection.client.agentBackends(mode: 'fast');
+        expect(catalog.backends.map((b) => b.id), containsAll(['codex', 'acp:agy']));
+        expect(computer.isClosed, isFalse);
+      } finally {
+        container.dispose();
+        if (expired) await dsh.close(force: true);
+        service.kill();
+        await service.exitCode.timeout(const Duration(seconds: 10));
+        await computer.discard();
+      }
+    }, skip: missingForAgentHost());
+  }
 
-    await first.controller.setOn(true);
-    expect(first.view().error, isNull);
-    expect(first.view().service?.build, first.view().installed?.hash);
-    expect(await first.controller.connect(), isNotNull);
-
-    // Another phone with an older app uses what is there and does not put its own over it.
-    SharedPreferences.setMockInitialValues({});
-    final second = phone('1.9.9+9');
-    expect(await second.controller.connect(), isNotNull);
-    expect([second.view().on, second.view().installed?.id, second.view().updateReady], [true, '2.0.0+5', false]);
-
-    // One with a newer app that was told not to update says there is something newer.
-    SharedPreferences.setMockInitialValues({'agent_host.auto_update.ssh-1': false});
-    final third = phone('2.1.0+6');
-    expect(await third.controller.connect(), isNotNull);
-    expect([third.view().installed?.id, third.view().updateReady], ['2.0.0+5', true]);
-
-    await first.controller.setOn(false);
-    expect([first.view().on, first.view().error, first.view().service], [false, null, null]);
-    expect(await first.controller.connect(), isNull);
-
-    await third.controller.setOn(true);
-    expect(third.view().installed?.id, '2.1.0+6', reason: 'nothing was running to wait for');
-    await third.controller.remove();
-    expect([third.view().on, third.view().error, third.view().installed], [false, null, null]);
-    expect(Directory('${computer.home.path}/.dsh-go/host').existsSync(), isFalse);
-    await computer.discard();
-  }, skip: missingForAgentHost());
-
-  test('why it could not be set up, and an agent request that fails the usual way', () async {
-    await computer.discard();
-    final broken = phone('2.0.0+5');
-    // Nothing can be put in a home that is a file.
-    File(computer.home.path).writeAsStringSync('');
-    await broken.controller.setOn(true);
-    expect([broken.view().on, broken.view().work, broken.view().service], [true, null, null]);
-    expect(broken.view().error, isNotNull);
-    await expectLater(broken.controller.connect(), throwsA(isA<DshException>()));
-    File(computer.home.path).deleteSync();
-  }, skip: missingForAgentHost());
+  for (final autoUpdate in [true, false]) {
+    test('offline host never installs or starts a package (legacy autoUpdate=$autoUpdate)', () async {
+      SharedPreferences.setMockInitialValues({'agent_host.auto_update.ssh-1': autoUpdate});
+      final client = phone('99.0.0+1', mode: SshDshMode.none);
+      await expectLater(client.controller.connect(), throwsA(isA<DshTransportException>()));
+      expect(computer.scripts, 1);
+      expect(Directory('${computer.home.path}/.dsh-go/host').existsSync(), isFalse);
+      await client.controller.setOn(false);
+      expect(await client.controller.connect(), isNull);
+      expect(computer.scripts, 1);
+      await computer.discard();
+    });
+  }
 }

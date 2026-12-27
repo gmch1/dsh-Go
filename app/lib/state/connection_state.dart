@@ -207,6 +207,7 @@ final sshLinkFactoryProvider = Provider<SshLinkFactory>(
   (ref) => (ref, config) {
     final hosts = ref.read(hostsProvider.notifier);
     return SshHostLink(
+      allowAgentFallback: true,
       config: config,
       loadSecrets: () => hosts.loadSecrets(config.id),
       pinHostKey: (key) => hosts.pinHostKey(config.id, key),

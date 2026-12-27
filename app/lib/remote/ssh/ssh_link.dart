@@ -70,6 +70,7 @@ class SshHostLink implements HostLink {
     this.keepAliveTimeout = const Duration(seconds: 10),
     this.tunnelProbeTimeout = const Duration(seconds: 10),
     this.retryFirstOpen = true,
+    this.allowAgentFallback = false,
   }) : _transportFactory = transportFactory ?? DartSshTransport.connect,
        _connectClient = connectClient ?? _defaultConnector,
        _backoff = backoff ?? Backoff() {
@@ -92,6 +93,11 @@ class SshHostLink implements HostLink {
 
   /// False for "测试连接": report the first failure instead of retrying.
   final bool retryFirstOpen;
+
+  /// A saved SSH host can reach Agent Host even when its DSH service is down.
+  /// Explicit connection tests and managed restart requests remain strict.
+  final bool allowAgentFallback;
+  bool _agentsFallback = false;
 
   final _statuses = StreamController<HostLinkStatus>.broadcast(sync: true);
   final _clients = StreamController<DshClient>.broadcast();
@@ -127,8 +133,8 @@ class SshHostLink implements HostLink {
     );
   }
 
-  /// False for [SshDshMode.none]: this SSH host runs agents without DSH.
-  bool get hasDsh => _config.dshMode != SshDshMode.none;
+  /// Runtime capability, independent of the saved DSH preference.
+  bool get hasDsh => _config.dshMode != SshDshMode.none && !_agentsFallback;
 
   RemoteDshEndpoint? get endpoint => _endpoint;
 
@@ -364,6 +370,11 @@ class SshHostLink implements HostLink {
       _startKeepAlive();
       return client;
     } catch (e) {
+      if (allowAgentFallback && !restart && !_closed && identical(transport, _transport) &&
+          !transport.isClosed && e is HostLinkError &&
+          (_isDshOnlyFailure(e) || e.kind == HostLinkErrorKind.tunnelFailed || e.kind == HostLinkErrorKind.noShell)) {
+        return _useAgentsInstead(e);
+      }
       if (e is HostLinkError && _isDshOnlyFailure(e) && !_closed && !transport.isClosed) {
         _forwarder?.dropConnections();
       } else if (identical(_transport, transport)) {
@@ -373,6 +384,31 @@ class SshHostLink implements HostLink {
       }
       rethrow;
     }
+  }
+
+  DshClient _useAgentsInstead(HostLinkError failure) {
+    final previous = _client;
+    if (!_agentsFallback) {
+      _agentsFallback = true;
+      _client = null;
+      unawaited(_muxSub?.cancel());
+      _muxSub = null;
+    }
+    _endpoint = null;
+    _forwarder?.dropConnections();
+    final client = _ensureAgentsOnlyClient();
+    if (previous != null && !identical(previous, client)) {
+      _clients.add(client);
+      unawaited(previous.close().catchError((_) {}));
+    }
+    _emit(HostLinkStatus(
+      HostLinkPhase.connected,
+      completed: const {HostLinkStep.connect, HostLinkStep.verifyHostKey},
+      detail: appL10n.remoteAgentsOnlyConnected,
+      error: failure,
+    ));
+    _startKeepAlive();
+    return client;
   }
 
   DshClient _ensureAgentsOnlyClient() {
@@ -418,6 +454,7 @@ class SshHostLink implements HostLink {
       throw StateError('link closed');
     }
     _needsRelogin = false;
+    _agentsFallback = false;
     _client = client;
     _watchMux(client);
     if (existing != null) {
@@ -685,6 +722,11 @@ class SshHostLink implements HostLink {
     if (_status.phase == HostLinkPhase.reconnecting) {
       _backoff.reset();
       _delay.skip();
+      return;
+    }
+    if (_status.isConnected && _agentsFallback) {
+      _opening ??= _openFirst().whenComplete(() => _opening = null);
+      _opening!.ignore();
       return;
     }
     if (_status.phase == HostLinkPhase.connected && hasDsh) unawaited(_probeDsh());

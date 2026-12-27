@@ -44,6 +44,7 @@ void main() {
     HostKeyPinner? pin,
     Backoff? backoff,
     bool retryFirstOpen = true,
+    bool allowAgentFallback = false,
     SshSecrets secrets = const SshSecrets(password: 'pw'),
     StreamController<void>? kicks,
   }) {
@@ -56,6 +57,7 @@ void main() {
       connectClient: connector.call,
       backoff: backoff ?? quick(),
       retryFirstOpen: retryFirstOpen,
+      allowAgentFallback: allowAgentFallback,
       kicks: kicks?.stream,
       keepAliveInterval: const Duration(milliseconds: 20),
       keepAliveTimeout: const Duration(milliseconds: 20),
@@ -345,6 +347,64 @@ void main() {
       expect(server.remote.pid, 500);
     });
   }
+
+  test('expired DSH token keeps SSH usable and a successful retry restores DSH', () async {
+    server.remote.pid = 500;
+    connector.failNext.add(const DshHttpException(401, 'expired'));
+    final l = link(
+      allowAgentFallback: true,
+      config: sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: server.remote.port),
+      secrets: const SshSecrets(password: 'pw', attachToken: 'expired'),
+    );
+    final agents = await l.open();
+    expect(l.hasDsh, isFalse);
+    expect(l.currentClient, same(agents));
+    expect(l.status.error?.kind, HostLinkErrorKind.loginFailed);
+    expect(server.last.isClosed, isFalse);
+    final recovered = l.clients.first;
+    l.retry();
+    expect(await recovered.timeout(const Duration(seconds: 3)), isNot(same(agents)));
+    expect(l.hasDsh, isTrue);
+    expect(l.status.error, isNull);
+    expect(server.transports, hasLength(1));
+    expect(server.last.scripts, isEmpty);
+  });
+
+  test('DSH stops after startup, then restarts with a rejected token', () async {
+    server.remote.pid = 500;
+    final l = link(
+      allowAgentFallback: true,
+      config: sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: server.remote.port),
+      secrets: const SshSecrets(password: 'pw', attachToken: 'old'),
+    );
+    final original = await l.open();
+    final fallback = l.clients.first;
+    server.remote.killServer();
+    l.retry();
+    final agents = await fallback.timeout(const Duration(seconds: 4));
+    expect(agents, isNot(same(original)));
+    expect(l.hasDsh, isFalse);
+    server.remote.pid = 501;
+    connector.failNext.add(const DshHttpException(401, 'expired'));
+    final rejected = l.statuses.firstWhere((s) => s.isConnected && s.error?.kind == HostLinkErrorKind.loginFailed);
+    l.retry();
+    await rejected.timeout(const Duration(seconds: 3));
+    expect(l.currentClient, same(agents));
+    expect(server.transports, hasLength(1));
+    expect(server.remote.launches, 0);
+  });
+
+  test('missing managed DSH permits agents but rejected SSH login does not', () async {
+    server.remote.dshInstalled = false;
+    final l = link(allowAgentFallback: true);
+    await l.open();
+    expect(l.hasDsh, isFalse);
+    expect(l.status.error?.kind, HostLinkErrorKind.dshNotFound);
+    server.failNext.add(const HostLinkError(HostLinkErrorKind.authFailed, 'denied'));
+    final rejected = link(allowAgentFallback: true);
+    await expectLater(rejected.open(), throwsA(isA<HostLinkError>()));
+    expect(rejected.currentClient, isNull);
+  });
 
   test('first connect walks every step and logs in through the tunnel', () async {
     final l = link();

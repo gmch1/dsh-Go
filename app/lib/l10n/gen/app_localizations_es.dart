@@ -3363,11 +3363,10 @@ class L10nEs extends L10n {
   String get agentCustomEntryHint => 'Añade un agente CLI compatible con ACP';
 
   @override
-  String get agentHostUse => 'Ejecutar agentes en esta computadora';
+  String get agentHostUse => 'Conectar al servicio de agentes';
 
   @override
-  String get agentHostUseHint =>
-      'Claude, Codex y otros trabajan directo en la computadora y siguen aunque el teléfono se desconecte';
+  String get agentHostUseHint => 'Inicia el servicio en el equipo. Desconectarte no detiene las tareas.';
 
   @override
   String get agentHostTitle => 'Servicio de agentes en la computadora';

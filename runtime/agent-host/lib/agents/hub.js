@@ -246,7 +246,7 @@ export class AgentHub {
    * `mcpLenders`: optional per-session MCP lenders with lifecycle hooks (`lend(cwd, mcpKey)` -> `{ servers, bind?, onTurnStart?, onTurnEnd?, onCancel?, end? }`).
    * `peers`: its sessions may talk to each other, and to those of these further drivers (peers.js).
    */
-  constructor({ dataRoot, logger, appVersion, maxLive, idleMs, installTimeoutMs, load, gatewayFactory, mcpServers, mcpLenders, onSessionEvent, peers, cliEnv, wslScanner } = {}) {
+  constructor({ privateHost = false, dataRoot, logger, appVersion, maxLive, idleMs, installTimeoutMs, load, gatewayFactory, mcpServers, mcpLenders, onSessionEvent, peers, cliEnv, wslScanner } = {}) {
     // Native phone launchers set these paths; an observer's platform cannot identify this host.
     this.#phone = Boolean(process.env.DSH_GO_RUNTIME_ROOT?.trim() || process.env.DSH_GO_OHOS_NATIVE_LIBRARY_DIR?.trim());
     // Phone launchers run inside the OS app sandbox, even when parent Node has a non-root UID
@@ -257,6 +257,7 @@ export class AgentHub {
       // Phone handoff waits up to 11 min; raise Claude CLI's MCP tool timeout without setting server.env.
       process.env.MCP_TOOL_TIMEOUT ??= '660000';
     }
+    this.privateHost = privateHost;
     this.#dataRoot = dataRoot;
     this.#custom = new CustomAcpAgents(dataRoot);
     this.#cliPaths = new CliPaths(dataRoot);
@@ -400,18 +401,18 @@ export class AgentHub {
   async #backends() {
     this.#module ??= this.#load().then(async module => {
       this.#vendor = module;
-      useInstalledClaudeSdk(module, this.#dataRoot);
-      const customSpecs = await this.#custom.list();
+      if (!this.privateHost) useInstalledClaudeSdk(module, this.#dataRoot);
+      const customSpecs = this.privateHost ? [] : await this.#custom.list();
       const dshSpec = this.#dshAgent
         ? this.#applyCommandOverride(attachPresetAcpChannel(DSH_AGENT, { resolveEnv: () => dshCliEnv(this.#cliEnvDelta()) }), 'acp:dsh', true)
         : undefined;
       if (dshSpec) this.#specs.set('acp:dsh', dshSpec);
       const specs = [
-        ...module.ACP_PRESETS.map(spec => this.#wrapPresetSpec(module, spec)),
+        ...module.ACP_PRESETS.filter(spec => !this.privateHost || spec.key === 'agy').map(spec => this.#wrapPresetSpec(module, spec)),
         ...dshSpec ? [dshSpec] : [],
         ...customSpecs.map(spec => this.#wrapCustomSpec(module, spec)),
       ];
-      const backends = [module.claudeBackend, module.codexBackend, ...specs.map(spec => module.createAcpBackend(spec))];
+      const backends = [...(this.privateHost ? [] : [module.claudeBackend]), module.codexBackend, ...specs.map(spec => module.createAcpBackend(spec))];
       const map = new Map(backends.map(backend => [backend.id, backend]));
       this.#backendMap = map;
       return { module, backends: map };
@@ -654,7 +655,7 @@ export class AgentHub {
           detection = await this.#detect(backend, host, { refresh, cwd, locale: lang, envSnapshot, module });
         }
       }
-      const install = detection?.installed === false && detection?.status !== 'checking' && installationOf(backend.id, module);
+      const install = !this.privateHost && detection?.installed === false && detection?.status !== 'checking' && installationOf(backend.id, module);
       const apiKey = API_KEY_BACKENDS.has(backend.id) ? activeApiKey(this.#dataDir(backend.id), backend.id) : undefined;
       const activeChannel = activeChannelSummary(join(this.#dataRoot, 'model-channels.json'), id => this.#dataDir(id), backend.id);
       const oauth = detectOAuth(backend.id, {
@@ -806,6 +807,7 @@ export class AgentHub {
   async customAgents() { return (await this.#custom.list()).map(customAgentRow); }
 
   async addCustomAgent(raw) {
+    if (this.privateHost) throw new AgentError('unsupported', 'custom agents disabled');
     const { module, backends } = await this.#backends();
     const spec = await this.#custom.add(raw);
     const wrapped = this.#wrapCustomSpec(module, spec);
@@ -1113,6 +1115,7 @@ export class AgentHub {
 
   /** Each backend owns one install job; joining callers share only that job's progress. */
   async install(backendId, onProgress) {
+    if (this.privateHost) throw new AgentError('unsupported', 'host-managed installation');
     const { module, backends } = await this.#backends();
     const backend = backends.get(backendId);
     if (!backend || !installationOf(backendId, module)) throw new AgentError('unsupported', `${backendId} has nothing to install`);

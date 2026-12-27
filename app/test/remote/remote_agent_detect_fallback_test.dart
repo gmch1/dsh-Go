@@ -7,6 +7,7 @@ import 'package:dsh_app/state/agent_host_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/model_channels_state.dart';
+import 'package:dsh_app/state/remote_build.dart';
 import 'package:dsh_app/ui/remote/agent_backend_section.dart';
 import 'package:dsh_app/ui/remote/agent_custom_page.dart';
 import 'package:dsh_app/ui/remote/agent_settings_page.dart';
@@ -185,7 +186,7 @@ void main() {
     expect(find.text('检测失败，点按重试'), findsOneWidget);
     expect(find.textContaining('zsh: node: command not found'), findsOneWidget);
     expect(find.byKey(const ValueKey('agent-detect-failed-manual-path')), findsOneWidget);
-    expect(find.byKey(const ValueKey('agent-detect-failed-custom-agent')), findsOneWidget);
+    expect(find.byKey(const ValueKey('agent-detect-failed-custom-agent')), remoteBuild ? findsNothing : findsOneWidget);
     expect(find.byKey(const ValueKey('agent-backend-manage-tile')), findsOneWidget);
 
     // Manually configure Codex's executable path on this SSH host.
@@ -256,14 +257,14 @@ void main() {
     expect(find.text('检测失败，点按重试'), findsOneWidget);
     expect(find.textContaining('20.11.0'), findsOneWidget);
     expect(find.byKey(const ValueKey('agents-error-manual-path')), findsOneWidget);
-    expect(find.byKey(const ValueKey('agents-error-custom-agent')), findsOneWidget);
+    expect(find.byKey(const ValueKey('agents-error-custom-agent')), remoteBuild ? findsNothing : findsOneWidget);
 
     await tester.pumpWidget(_app(const AgentSettingsPage(backendId: 'claude'), _overrides(carrier, macHost)));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('20.11.0'), findsOneWidget);
     expect(find.byKey(const ValueKey('agent-settings-error-manual-path')), findsOneWidget);
-    expect(find.byKey(const ValueKey('agent-settings-error-custom-agent')), findsOneWidget);
+    expect(find.byKey(const ValueKey('agent-settings-error-custom-agent')), remoteBuild ? findsNothing : findsOneWidget);
   });
 
   testWidgets('adding a custom ACP agent from failure state recovers immediately with path and launch args', (
@@ -294,6 +295,11 @@ void main() {
     await tester.pumpWidget(_app(const AgentsPage(), _overrides(carrier, macHost)));
     await tester.pumpAndSettle();
 
+    if (remoteBuild) {
+      expect(find.byKey(const ValueKey('agents-error-custom-agent')), findsNothing);
+      expect(find.byKey(const ValueKey('agents-error-manual-path')), findsOneWidget);
+      return;
+    }
     // Open Custom Agents directly from the failed-detection fallback card.
     await tester.tap(find.byKey(const ValueKey('agents-error-custom-agent')));
     await tester.pumpAndSettle();
@@ -346,6 +352,6 @@ void main() {
     expect(find.text('检测失败，点按重试'), findsOneWidget);
     expect(find.textContaining('bridge probe failed on macOS'), findsOneWidget);
     expect(find.byKey(const ValueKey('agents-error-manual-path')), findsOneWidget);
-    expect(find.byKey(const ValueKey('agents-error-custom-agent')), findsOneWidget);
+    expect(find.byKey(const ValueKey('agents-error-custom-agent')), remoteBuild ? findsNothing : findsOneWidget);
   });
 }

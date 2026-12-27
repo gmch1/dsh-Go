@@ -283,7 +283,9 @@ final activeAgentBackendProvider = Provider<String?>((ref) {
   }
   final host = ref.watch(activeHostProvider);
   if (host.kind != HostKind.ssh) return null;
-  final agentsOnly = ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.dshMode == SshDshMode.none));
+  final agentsOnly = connection != null
+      ? !connection.hasDsh
+      : ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.dshMode == SshDshMode.none));
   if (!agentsOnly) return null;
   if (connection != null && !connection.client.canReachAgentBackends) return null;
   final backends = ref.watch(agentBackendsProvider.select((s) => s.value?.backends));

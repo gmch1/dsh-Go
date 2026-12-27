@@ -142,11 +142,11 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
       );
     }
 
-    final choice = ref.watch(agentBackendChoiceProvider);
+    final choice = ref.watch(activeAgentBackendProvider);
     final installs = ref.watch(agentInstallsProvider);
     final hasNativeDsh = ref.watch(activeHostHasNativeDshProvider);
     final acpDshInstalled = backends.any((b) => b.id == acpDshBackendId && b.installed);
-    final showNativeDsh = hasNativeDsh || !acpDshInstalled;
+    final showNativeDsh = hasNativeDsh || (!remoteBuild && !acpDshInstalled);
     final visibleBackends = [
       for (final b in backends)
         if (!showNativeDsh || b.id != acpDshBackendId) b,
@@ -451,7 +451,7 @@ Future<void> showStartupAgentSheet(BuildContext context, WidgetRef ref) async {
   final acpDshInstalled =
       liveBackends.any((b) => b.id == acpDshBackendId && b.installed) ||
       known.any((a) => a.id == acpDshBackendId);
-  final showNativeDsh = (!isAgentsOnlySsh && (hasNativeDsh || !acpDshInstalled)) || current == dshStartupAgentId;
+  final showNativeDsh = (!isAgentsOnlySsh && (hasNativeDsh || !remoteBuild && !acpDshInstalled)) || current == dshStartupAgentId;
 
   final byId = <String, ({String id, String label, String? subtitle, StatusTone? tone})>{};
   for (final b in liveBackends) {

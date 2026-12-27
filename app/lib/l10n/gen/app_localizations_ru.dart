@@ -3444,11 +3444,10 @@ class L10nRu extends L10n {
   String get agentCustomEntryHint => 'Добавить любого CLI-агента с поддержкой ACP';
 
   @override
-  String get agentHostUse => 'Запускать агентов на этом компьютере';
+  String get agentHostUse => 'Подключиться к службе агентов';
 
   @override
-  String get agentHostUseHint =>
-      'Claude, Codex и другие агенты работают прямо на компьютере и не останавливаются при отключении телефона';
+  String get agentHostUseHint => 'Запустите службу на компьютере. При отключении задачи продолжат работу.';
 
   @override
   String get agentHostTitle => 'Служба агентов на компьютере';

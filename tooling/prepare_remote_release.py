@@ -21,7 +21,7 @@ tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().
 files = set(tracked) | {'app/lib/state/remote_build.dart'}
 for name in sorted(files):
     if not name or not name.startswith(('app/android/', 'app/lib/', 'app/shaders/', 'app/assets/',
-        'packages/', 'runtime/agent-host/', 'app/pubspec.', 'app/l10n.yaml', 'LICENSE', 'ASSETS.md', 'THIRD_PARTY_NOTICES.md')):
+        'packages/', 'app/pubspec.', 'app/l10n.yaml', 'LICENSE', 'ASSETS.md', 'THIRD_PARTY_NOTICES.md')):
         continue
     if any(t in name for t in ('/test/', '/androidTest/', '/assets/brand/', '/assets/pets/', '/assets/star/',
         '/ui/whale_island/', '/stargazer_plaque.dart', '/stargazer_verify_state.dart',
@@ -45,6 +45,8 @@ def edit(name, old, new):
         raise ValueError(name)
     file.write_text(content.replace(old, new))
 
+edit('pubspec.yaml', '  # Files only: what the app installs on a computer to run agents there.\n'
+     '  dsh_agent_host:\n    path: ../runtime/agent-host\n', '')
 edit('android/app/build.gradle.kts', 'DSH Go 远程', 'Pocket Agents')
 edit('lib/state/app_info.dart', "name = 'DSH Go'", "name = 'Pocket Agents'")
 edit('lib/state/app_info.dart', "wordmark = 'DSH'", "wordmark = 'Pocket'")

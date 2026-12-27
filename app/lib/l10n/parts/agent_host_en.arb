@@ -1,6 +1,6 @@
 {
-  "agentHostUse": "Run agents on this computer",
-  "agentHostUseHint": "Claude, Codex and others work on the computer itself and carry on when the phone disconnects",
+  "agentHostUse": "Connect to Agent Host",
+  "agentHostUseHint": "Start the service on your computer. Disconnecting leaves remote tasks running.",
   "agentHostTitle": "Agent service on the computer",
   "agentHostInstalling": "Installing on the computer…",
   "agentHostStarting": "Starting…",

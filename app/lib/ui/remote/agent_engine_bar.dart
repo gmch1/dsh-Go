@@ -44,7 +44,7 @@ class AgentEngineBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final choice = ref.watch(agentBackendChoiceProvider);
+    final choice = ref.watch(activeAgentBackendProvider);
     final agents = ref.watch(knownAgentsProvider);
     final hasNativeDsh = ref.watch(activeHostHasNativeDshProvider);
     final options = resolveAgentEngineOptions(
@@ -52,6 +52,7 @@ class AgentEngineBar extends ConsumerWidget {
       dshLabel: l10n.agentBackendDsh,
       hasNativeDsh: hasNativeDsh,
     );
+    if (!hasNativeDsh && options.isNotEmpty && options.first.backendId == null) options.removeAt(0);
     if (options.isEmpty) return const SizedBox.shrink();
     // What each is doing, asked only while the drawer is on screen.
     final live = TickerMode.valuesOf(context).enabled

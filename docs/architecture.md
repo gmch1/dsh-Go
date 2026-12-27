@@ -73,7 +73,13 @@ flowchart TB
 
 ## 1. 仓库顶层地图
 
-本 fork 的 Android 远程版沿用 `app/lib/ui/remote/remote_screen.dart`、`app/lib/ui/shell/home_shell.dart` 和原版聊天页。启动时未选择主机则进入远程主机列表。原生 DSH 通过远程 DSH Web 连接，Codex 与 Antigravity 通过远程 Agent Host 连接。引擎范围见 `app/lib/state/remote_build.dart`。Android 打包排除本地 Linux 运行包及其启动工具，保留上传到远端所需的 Agent Host 资源。远程版通过商店更新，版本名使用 rc1、rc2 等递增后缀。关于页保留版本、原作者署名和开源许可，移除上游更新入口、个人推广及求星弹窗。到访日历不请求 GitHub 星数。远程版不展示鲸屿入口、成就和作者编号，不打包其场景和字体，不发起认领和统计请求。旧存档仍可解析。该版本也移除了鲸娘皮肤、伙伴小屋、伙伴社交同步和 Android 常驻、提醒、通知监听与助手组件，保留普通宠物和共享语音能力。
+### Pocket Agents 私有主机
+
+从仓库根目录运行 `python3 tooling/prepare_private_host.py <新目录>`，记录输出的内容哈希。使用 Node 22 以上版本从目标目录执行 `node bin/private-host.js --port 3081`，由系统服务管理启动、更新与回滚。私有发行目录排除了官方网关、账号中继、配对、自动更新和安装器。接口只监听回环地址，保留 SSH 转发所需的认证、会话和图像通道。可通过 `node --test runtime/tests/private-host.test.mjs` 在临时目录验证发行物。
+
+独立 DSH Web 由主机管理，原生会话通过已有服务端口访问。Agent Host 只注册 Codex、Antigravity 及 DSH 的 ACP 适配器。模型请求和第三方 CLI 仍按各自的配置联网。将服务凭据保存到仅服务用户可读的 `private-host.token`，首次迁移应在停止旧版前从活动实例保留令牌，切勿提交凭据。旧版服务与私有版不能同时使用一个数据目录。下文涉及上游配对、安装和自动更新的描述不适用于私有发行物。
+
+本 fork 的 Android 远程版沿用 `app/lib/ui/remote/remote_screen.dart`、`app/lib/ui/shell/home_shell.dart` 和原版聊天页。启动时未选择主机则进入远程主机列表。原生 DSH 通过远程 DSH Web 连接，Codex 与 Antigravity 通过远程 Agent Host 连接。已保存主机在 SSH 认证成功后，遇到 DSH 端口不可达、进程缺失或令牌被拒绝时会保留 SSH，临时切到仅 Agent，并在远程主机页显示 DSH 错误。引擎选择依据连接实际能力，不改写保存的 DSH 模式。重试成功后恢复原生 DSH。独立测试连接仍报告 DSH 错误，SSH 认证与指纹验证失败不会触发此回退。引擎范围见 `app/lib/state/remote_build.dart`。Android 打包排除本地 Linux 运行包及其启动工具，不再携带可上传的 Agent Host。SSH 只查询并连接已运行的服务，关闭开关仅断开本机连接。远程版通过商店更新，版本名使用 rc1、rc2 等递增后缀。关于页保留版本、原作者署名和开源许可，移除上游更新入口、个人推广及求星弹窗。到访日历不请求 GitHub 星数。远程版不展示鲸屿入口、成就和作者编号，不打包其场景和字体，不发起认领和统计请求。旧存档仍可解析。该版本也移除了鲸娘皮肤、伙伴小屋、伙伴社交同步和 Android 常驻、提醒、通知监听与助手组件，保留普通宠物和共享语音能力。
 
 远程版只从 SSH 建立主机连接。停用 DSH Remote 账号、官方中继、扫码配对和酒馆，旧主机和启动偏好不会唤起它们。启动时仅清理旧的 usage_stats_ 偏好，不生成统计安装标识，不发送日活、事件、Token 用量或市场安装统计。远端引擎自己的数据处理依旧由各主机配置决定。用户选择的外部图片、分享、社区与市场操作仍可能联网。下文涉及本地运行环境、伙伴、酒馆、中继和遥测的内容描述上游架构。
 

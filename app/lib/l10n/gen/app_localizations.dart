@@ -5968,13 +5968,13 @@ abstract class L10n {
   /// No description provided for @agentHostUse.
   ///
   /// In zh, this message translates to:
-  /// **'在这台电脑上运行 Agent'**
+  /// **'连接远程 Agent 服务'**
   String get agentHostUse;
 
   /// No description provided for @agentHostUseHint.
   ///
   /// In zh, this message translates to:
-  /// **'Claude、Codex 等直接在电脑上工作，手机断开也会接着做'**
+  /// **'请先在电脑上启动服务。关闭连接不会停止电脑上的任务。'**
   String get agentHostUseHint;
 
   /// No description provided for @agentHostTitle.

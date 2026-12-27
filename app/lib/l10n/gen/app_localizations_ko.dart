@@ -3215,10 +3215,10 @@ class L10nKo extends L10n {
   String get agentCustomEntryHint => 'ACP를 지원하는 CLI 에이전트 추가';
 
   @override
-  String get agentHostUse => '이 컴퓨터에서 에이전트 실행';
+  String get agentHostUse => 'Agent 서비스 연결';
 
   @override
-  String get agentHostUseHint => 'Claude, Codex 등이 컴퓨터에서 직접 작업하며 휴대폰 연결이 끊겨도 계속 진행해요';
+  String get agentHostUseHint => '컴퓨터에서 서비스를 시작하세요. 연결을 끊어도 작업은 계속됩니다.';
 
   @override
   String get agentHostTitle => '컴퓨터의 에이전트 서비스';

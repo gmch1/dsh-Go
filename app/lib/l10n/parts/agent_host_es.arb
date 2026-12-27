@@ -1,6 +1,6 @@
 {
-  "agentHostUse": "Ejecutar agentes en esta computadora",
-  "agentHostUseHint": "Claude, Codex y otros trabajan directo en la computadora y siguen aunque el teléfono se desconecte",
+  "agentHostUse": "Conectar al servicio de agentes",
+  "agentHostUseHint": "Inicia el servicio en el equipo. Desconectarte no detiene las tareas.",
   "agentHostTitle": "Servicio de agentes en la computadora",
   "agentHostInstalling": "Instalando en la computadora…",
   "agentHostStarting": "Iniciando…",

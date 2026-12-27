@@ -28,6 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/agent_install_state.dart';
 import '../../state/agent_settings_state.dart';
@@ -165,7 +166,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     subtitle: l10n.agentScanManualConfigHint,
                     onTap: () => unawaited(showManualAgentPathSheet(context, ref, initialBackendId: _id)),
                   ),
-                ListPageRow(
+                if (!remoteBuild) ListPageRow(
                   key: const ValueKey('agent-settings-error-custom-agent'),
                   icon: AppIcons.configure,
                   title: l10n.agentCustomTitle,

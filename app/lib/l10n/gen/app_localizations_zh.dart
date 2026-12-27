@@ -3215,10 +3215,10 @@ class L10nZh extends L10n {
   String get agentCustomEntryHint => '加一个支持 ACP 的命令行 agent';
 
   @override
-  String get agentHostUse => '在这台电脑上运行 Agent';
+  String get agentHostUse => '连接远程 Agent 服务';
 
   @override
-  String get agentHostUseHint => 'Claude、Codex 等直接在电脑上工作，手机断开也会接着做';
+  String get agentHostUseHint => '请先在电脑上启动服务。关闭连接不会停止电脑上的任务。';
 
   @override
   String get agentHostTitle => '电脑上的 Agent 服务';
