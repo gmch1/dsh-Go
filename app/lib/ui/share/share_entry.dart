@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../share_code/conversation_redact.dart' show redactText;
 import '../../share_code/conversation_share.dart' show ConversationShare;
 import '../../share_code/plugin_share.dart' show marketPluginShareWebLink;
@@ -203,6 +204,6 @@ String pluginShareText(MarketEntry entry, {String? webLink}) {
       entry.listing == null ? plugin.name : plugin.latest.installTarget(plugin.name).spec,
     ),
     ?page,
-    appL10n.viewSharePhoneInstall(dshGoProjectUrl),
+    if (!remoteBuild) appL10n.viewSharePhoneInstall(dshGoProjectUrl),
   ].join('\n');
 }

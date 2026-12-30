@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/platform.dart';
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../state/credential_recovery.dart';
 import '../../state/engine_settings_state.dart';
 import '../engine_settings/namespace_copy.dart';
@@ -52,7 +53,7 @@ class PrivacyPage extends ConsumerWidget {
               ),
             ],
           ),
-        if (!isDesktop)
+        if (!isDesktop && !remoteBuild)
           SettingsSection(
             title: l10n.phoneLocalOcrTitle,
             footer: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),

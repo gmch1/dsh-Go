@@ -7,7 +7,9 @@ import '../../desktop/platform.dart';
 import '../../desktop/ui/desktop_bits.dart';
 import '../../desktop/ui/desktop_layout_state.dart' show desktopFirstRunDoneProvider;
 import '../../desktop/window.dart';
+import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/agent_backend_state.dart';
@@ -117,7 +119,7 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final settings = ref.watch(settingsProvider);
     final desktop = isDesktop;
-    final runtime = desktop ? null : ref.watch(localRuntimeProvider);
+    final runtime = desktop || remoteBuild ? null : ref.watch(localRuntimeProvider);
     final engine = runtime == null ? null : EngineStatusView.of(runtime);
     final colors = DshColors.of(context);
     final notifier = ref.read(settingsProvider.notifier);
@@ -135,7 +137,7 @@ class SettingsScreen extends ConsumerWidget {
         ? (replyPrefsSummary(ref) == null ? l10n.commonNotSet : l10n.hubValueSet)
         : null;
     // 能力.
-    final phone = android || ios ? ref.watch(phoneProvider) : null;
+    final phone = !remoteBuild && (android || ios) ? ref.watch(phoneProvider) : null;
     final phoneValue = phone == null || !phone.loaded || !phone.status.ready
         ? null
         : !phone.status.enabled
@@ -218,7 +220,7 @@ class SettingsScreen extends ConsumerWidget {
         SettingsSection(
           title: l10n.hubGroupCapabilities,
           children: [
-            if (!desktop)
+            if (!desktop && !remoteBuild)
               if (android || ios)
                 SettingsTile(
                   icon: AppIcons.phoneControl,
@@ -237,7 +239,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   onTap: () => _push(context, const SystemActionsPage()),
                 ),
-            if (!desktop) ...nativeSettingsItems(context, ref, groups: const ['phone'], tint: SettingsHues.abilities),
+            if (!desktop && !remoteBuild) ...nativeSettingsItems(context, ref, groups: const ['phone'], tint: SettingsHues.abilities),
             SettingsTile(
               icon: AppIcons.webSearch,
               tint: SettingsHues.abilities,
@@ -300,6 +302,18 @@ class SettingsScreen extends ConsumerWidget {
               value: Text(slim.on ? l10n.slimInterfaceValue(uiMode.label) : uiMode.label),
               onTap: () => _push(context, const InterfacePage()),
             ),
+            if (remoteBuild)
+              ValueListenableBuilder(
+                valueListenable: Feel.prefs,
+                builder: (context, feel, _) => SettingsSwitchTile(
+                  key: const ValueKey('settings-sounds'),
+                  icon: AppIcons.audio,
+                  tint: SettingsHues.general,
+                  title: l10n.feelSounds,
+                  value: feel.sounds,
+                  onChanged: toggleInterfaceSounds,
+                ),
+              ),
             const LanguageSettingsTile(tint: SettingsHues.general),
             if (!desktop) const NotificationSettingsTile(tint: SettingsHues.general),
             if (!desktop) const VoiceSettingsTile(tint: SettingsHues.general),
@@ -491,6 +505,7 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
   @override
   void initState() {
     super.initState();
+    if (remoteBuild) return;
     // Opening settings counts as "open": refresh the balance (throttled).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(balanceProvider.notifier).refresh();
@@ -502,6 +517,22 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    if (remoteBuild) {
+      final active = ref.watch(activeHostProvider);
+      if (active.kind != HostKind.ssh) return const SizedBox.shrink();
+      final status = ref.watch(hostLinkStatusProvider(active)).value ?? HostLinkStatus.idle;
+      final label = status.isConnected && status.error != null
+          ? l10n.remoteAgentsOnlyConnected
+          : HostStatusView.ofLink(status).label;
+      final title = ref.watch(hostNameProvider(active)) ?? l10n.commonRemoteHost;
+      return OverviewCard(
+        leading: OverviewGlyph(hostKindIcon(active.kind), tint: hostKindTint(active.kind)),
+        title: Text(title),
+        subtitle: Text([l10n.commonRemoteHost, label].join(' · ')),
+        semanticLabel: l10n.hubSettingsHostSemantics(title, label),
+        onTap: () => _push(const RemoteScreen()),
+      );
+    }
     final account = ref.watch(accountProvider);
     final settings = ref.watch(settingsProvider);
     final balance = ref.watch(balanceProvider);

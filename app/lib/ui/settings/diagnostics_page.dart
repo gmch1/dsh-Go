@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../diagnostics/diagnostics_publish.dart';
 import '../../diagnostics/automatic_diagnostics.dart';
 import '../../diagnostics/redact.dart';
@@ -75,7 +76,7 @@ class DiagnosticsPage extends ConsumerWidget {
     final l10n = context.l10n;
     final runtime = ref.watch(localRuntimeProvider);
     final settings = ref.watch(settingsProvider);
-    final conn = ref.watch(localConnectionProvider);
+    final conn = remoteBuild ? ref.watch(activeConnectionProvider) : ref.watch(localConnectionProvider);
     final status = runtime.status;
     final connection = switch (conn) {
       AsyncData(:final value) => value == null ? l10n.commonNotConnected : l10n.pluginsConnectedHost(value.label),
@@ -109,7 +110,7 @@ class DiagnosticsPage extends ConsumerWidget {
       title: l10n.pluginsDiagnostics,
       subtitle: Text(l10n.pluginsDiagnosticsDescription),
       children: [
-        SettingsSection(
+        if (!remoteBuild) SettingsSection(
           title: l10n.pluginsRuntime,
           children: [
             InfoRow(label: l10n.commonStatus, value: EngineStatusView.of(runtime).label),
@@ -129,13 +130,13 @@ class DiagnosticsPage extends ConsumerWidget {
         SettingsSection(
           title: l10n.pluginsConnection,
           children: [
-            InfoRow(label: l10n.pluginsAddress, value: status.baseUrl ?? '—', mono: true),
+            if (!remoteBuild) InfoRow(label: l10n.pluginsAddress, value: status.baseUrl ?? '—', mono: true),
             InfoRow(label: l10n.pluginsClient, value: connection),
-            InfoRow(label: 'API Key', value: settings.hasApiKey ? l10n.pluginsConfigured : l10n.commonNotSet),
+            if (!remoteBuild) InfoRow(label: 'API Key', value: settings.hasApiKey ? l10n.pluginsConfigured : l10n.commonNotSet),
           ],
         ),
         // Its failure evidence is recorded natively: Android's own, HarmonyOS's from HiAppEvent.
-        const AutomaticDiagnosticsSection(),
+        if (!remoteBuild) const AutomaticDiagnosticsSection(),
         // Android reads the system log through a privileged channel; HarmonyOS, this app's own window.
         const SystemImeDiagnosticsSection(),
         DiagnosticsExportCard(
@@ -158,7 +159,7 @@ class DiagnosticsPage extends ConsumerWidget {
         // The note belongs to the export card; the next group starts 24 below
         // it, as groups do.
         const DiagnosticsBundleNote(),
-        if (ref.watch(androidSystemFeaturesProvider)) ...[const SizedBox(height: 24), const DirectEngineSettings()],
+        if (!remoteBuild && ref.watch(androidSystemFeaturesProvider)) ...[const SizedBox(height: 24), const DirectEngineSettings()],
       ],
     );
   }
@@ -394,7 +395,7 @@ class _SystemImeDiagnosticsSectionState extends ConsumerState<SystemImeDiagnosti
               label: l10n.systemImeCapturedAt,
               value: DateTime.fromMillisecondsSinceEpoch(evidence.capturedAt).toString().split('.').first,
             ),
-          if (evidence?.code == 'unavailable' && !ohos)
+          if (!remoteBuild && evidence?.code == 'unavailable' && !ohos)
             SettingsTile(
               icon: AppIcons.permissions,
               title: l10n.systemImePermissions,

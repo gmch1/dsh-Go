@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../state/artifacts.dart' show saveWindowDismissed;
 import '../../share_code/share_code_state.dart';
 import '../../share_code/share_codec.dart';
@@ -203,7 +204,7 @@ class _ShareCodePanelState extends ConsumerState<ShareCodePanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!_fits) ...[
+        if (!remoteBuild && !_fits) ...[
           _GistLink(
             fileName: _fileName,
             fileText: () => encodeShareFile(widget.payload, code: _code),
@@ -214,14 +215,14 @@ class _ShareCodePanelState extends ConsumerState<ShareCodePanel> {
         ],
         ShareActionRow(
           actions: [
-            ShareAction(
+            if (hasLink || !remoteBuild) ShareAction(
               key: const ValueKey('share-code-copy'),
               icon: AppIcons.link,
               label: _done == _Done.copied ? l10n.commonCopied : l10n.commonCopyLink,
               done: _done == _Done.copied,
               onTap: hasLink ? _copy : null,
             ),
-            ShareAction(
+            if (hasLink || !remoteBuild) ShareAction(
               key: const ValueKey('share-code-qr'),
               icon: AppIcons.qrCode,
               label: l10n.pluginsQrCode,

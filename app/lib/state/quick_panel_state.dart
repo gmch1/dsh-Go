@@ -6,6 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'drawer_destination.dart';
+import 'remote_build.dart';
+
+bool availableShortcut(DrawerDestination item) => !remoteBuild || item != DrawerDestination.engine;
+
+List<DrawerDestination> _availableItems(Iterable<DrawerDestination> items) =>
+    List.unmodifiable(items.where(availableShortcut));
 
 class QuickPanelPrefs {
   const QuickPanelPrefs({this.swipe = true, this.items = defaultItems});
@@ -35,7 +41,7 @@ class QuickPanelController extends Notifier<QuickPanelPrefs> {
   @override
   QuickPanelPrefs build() {
     _loaded = _load();
-    return const QuickPanelPrefs();
+    return QuickPanelPrefs(items: _availableItems(QuickPanelPrefs.defaultItems));
   }
 
   Future<void> _load() async {
@@ -46,9 +52,9 @@ class QuickPanelController extends Notifier<QuickPanelPrefs> {
       state = QuickPanelPrefs(
         swipe: prefs.getBool(swipeKey) ?? true,
         // An id no destination answers to (one that was removed) is dropped.
-        items: stored == null
+        items: _availableItems(stored == null
             ? QuickPanelPrefs.defaultItems
-            : {for (final id in stored) ?DrawerDestination.values.asNameMap()[id]}.toList(),
+            : {for (final id in stored) ?DrawerDestination.values.asNameMap()[id]}),
       );
     } catch (_) {
       // No preferences backend: the defaults, for this run.
@@ -71,9 +77,10 @@ class QuickPanelController extends Notifier<QuickPanelPrefs> {
   Future<void> setItems(List<DrawerDestination> items) async {
     await _loaded;
     if (!ref.mounted) return;
-    state = state.copyWith(items: List.unmodifiable(items));
+    final available = _availableItems(items);
+    state = state.copyWith(items: available);
     try {
-      await (await SharedPreferences.getInstance()).setStringList(itemsKey, [for (final d in items) d.name]);
+      await (await SharedPreferences.getInstance()).setStringList(itemsKey, [for (final d in available) d.name]);
     } catch (_) {
       // Kept for this run only.
     }

@@ -1377,6 +1377,27 @@ abstract final class Spots {
   );
 }
 
+const localOnlySettingsPages = {
+  SettingsPageId.phone,
+  SettingsPageId.phoneAppRules,
+  SettingsPageId.phoneAlwaysAllow,
+  SettingsPageId.phoneAndroidShell,
+  SettingsPageId.phoneDnd,
+  SettingsPageId.phoneSkills,
+  SettingsPageId.phoneUnlocks,
+  SettingsPageId.engine,
+  SettingsPageId.account,
+  SettingsPageId.linuxEnvironment,
+  SettingsPageId.replyPrefs,
+};
+
+bool remoteSettingAvailable(SettingSpot spot) =>
+    !localOnlySettingsPages.contains(spot.page) &&
+    !localOnlySettingsPages.contains(spot.opens) &&
+    spot.condition != SpotCondition.localHost &&
+    spot != Spots.pairComputer &&
+    spot != Spots.usageStats;
+
 final _rows = <SettingSpot>[
   Spots.chatTextSize,
   Spots.foldTurns,

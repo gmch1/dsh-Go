@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../state/remote_build.dart';
 import '../../account/account_page.dart';
 import '../../engine/engine_screen.dart';
 import '../../engine_settings/engine_settings_hub.dart';
@@ -98,8 +99,14 @@ Widget settingsPage(SettingsPageId id, {String? sessionId}) => switch (id) {
 /// What a settings link id opens: a page (by any of its link ids), or the
 /// page a row is on. Null for ids the index doesn't know.
 Widget? settingsPageForLink(String id, {String? sessionId}) {
-  if (SettingsIndex.pageForLink(id) case final page?) return settingsPage(page.id, sessionId: sessionId);
-  if (SettingsIndex.spotForLink(id) case final spot?) return spotPage(spot, sessionId: sessionId);
+  if (SettingsIndex.pageForLink(id) case final page?) {
+    if (remoteBuild && localOnlySettingsPages.contains(page.id)) return null;
+    return settingsPage(page.id, sessionId: sessionId);
+  }
+  if (SettingsIndex.spotForLink(id) case final spot?) {
+    if (remoteBuild && !remoteSettingAvailable(spot)) return null;
+    return spotPage(spot, sessionId: sessionId);
+  }
   return null;
 }
 

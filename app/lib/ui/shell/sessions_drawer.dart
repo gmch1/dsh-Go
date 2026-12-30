@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../remote/agent_engine_bar.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../plugins/native/native_model.dart' show NativeAction;
 import '../../plugins/native/native_state.dart' show nativePluginTitleProvider, nativeSessionActionsProvider;
 import '../../runtime/runtime_bridge.dart';
@@ -205,11 +206,11 @@ class SessionsDrawer extends ConsumerWidget {
                 ),
               ),
       ),
-      SafeModeBanner(
+      if (!remoteBuild) SafeModeBanner(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
         onDetails: () => onOpen(DrawerDestination.engine),
       ),
-      RootMaintenanceBanner(
+      if (!remoteBuild) RootMaintenanceBanner(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
         onDetails: () => onOpen(DrawerDestination.engine),
       ),
@@ -220,7 +221,7 @@ class SessionsDrawer extends ConsumerWidget {
           onClose();
         },
       ),
-      AccountNoticeCard(padding: const EdgeInsets.fromLTRB(10, 0, 10, 8), onLeave: onClose),
+      if (!remoteBuild) AccountNoticeCard(padding: const EdgeInsets.fromLTRB(10, 0, 10, 8), onLeave: onClose),
       SessionSearchBar(
         onClose: onClose,
         trailing: switcher ? null : _ViewOptionsKey(onClose: onClose, besideSearch: true),

@@ -34,6 +34,11 @@ import 'slim_mode_section.dart';
 
 SchemaFieldSpec _field(String ns, String key) => SchemaFieldSpec(ns, [key], copy: copyOf(ns, [key]));
 
+void toggleInterfaceSounds(bool enabled) {
+  unawaited(Feel.set(Feel.prefs.value.copyWith(sounds: enabled)));
+  if (enabled) Feel.cue(Cue.on);
+}
+
 class InterfacePage extends ConsumerWidget {
   const InterfacePage({super.key});
 
@@ -189,11 +194,7 @@ class InterfacePage extends ConsumerWidget {
                         ? l10n.feelSoundsHintIos
                         : l10n.feelSoundsHint,
                     value: feel.sounds,
-                    onChanged: (v) {
-                      unawaited(Feel.set(feel.copyWith(sounds: v)));
-                      // The tile's own sound came while they were still off (heard if they are loaded).
-                      if (v) Feel.cue(Cue.on);
-                    },
+                    onChanged: toggleInterfaceSounds,
                   ),
                   SettingsSwitchTile(
                     spot: Spots.feelLaunchSound,

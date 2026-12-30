@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/dsh_presence.dart' show dshPresenceProvider;
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../plugins/native/native_icons.dart';
 import '../../plugins/native/native_model.dart' show NativeCanvas;
 import '../../plugins/native/native_state.dart';
@@ -441,7 +442,7 @@ final featureSections = <FeatureSection>[
       requiresDsh: true,
       native: (id) => PermissionPage(sessionId: id),
     ),
-    FeatureItem.localized(
+    if (!remoteBuild) FeatureItem.localized(
       id: 'phone',
       title: (l10n) => l10n.catalogPhoneControl,
       summary: (l10n) => l10n.catalogPhoneControlSummary,

@@ -4,6 +4,7 @@
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/links/page_links.dart';
+import 'package:dsh_app/state/remote_build.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
 import 'package:dsh_app/ui/phone/android_shell_page.dart';
 import 'package:dsh_app/ui/settings/index/settings_pages.dart';
@@ -96,7 +97,7 @@ void main() {
   test('全部功能\'s 设置 cards are settings pages, by the same names', () {
     final section = featureSections.singleWhere((s) => s.id == settingsFeatureSection);
     expect(featureSections.last, section, reason: 'the last group');
-    expect([for (final i in section.items) i.id], ['models', 'permission', 'phone', 'remote']);
+    expect([for (final i in section.items) i.id], ['models', 'permission', if (!remoteBuild) 'phone', 'remote']);
     for (final item in section.items) {
       final page = SettingsIndex.pageForLink(item.id);
       expect(page, isNotNull, reason: item.id);

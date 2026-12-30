@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../state/market_stats.dart';
 import '../../state/plugins_state.dart';
 import '../common/capsule_chip.dart';
@@ -105,7 +106,7 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
       skipLoadingOnRefresh: false,
       loading: () => [
         SliverToBoxAdapter(child: PluginsLoading(l10n.pluginsMarketLoading)),
-        const SliverToBoxAdapter(child: _SubmitPlugin()),
+        if (!remoteBuild) const SliverToBoxAdapter(child: _SubmitPlugin()),
       ],
       error: (error, _) => [
         SliverToBoxAdapter(
@@ -115,7 +116,7 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
             onRetry: () => ref.invalidate(officialMarketProvider),
           ),
         ),
-        const SliverToBoxAdapter(child: _SubmitPlugin()),
+        if (!remoteBuild) const SliverToBoxAdapter(child: _SubmitPlugin()),
       ],
       data: (catalog) {
         if (catalog.entries.isEmpty) {
@@ -127,7 +128,7 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
                 padding: const EdgeInsets.fromLTRB(32, 32, 32, 8),
               ),
             ),
-            const SliverToBoxAdapter(child: _SubmitPlugin()),
+            if (!remoteBuild) const SliverToBoxAdapter(child: _SubmitPlugin()),
           ];
         }
 
@@ -242,7 +243,7 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
             )
           else
             _cards(results),
-          const SliverToBoxAdapter(child: _SubmitPlugin()),
+          if (!remoteBuild) const SliverToBoxAdapter(child: _SubmitPlugin()),
         ];
       },
     );

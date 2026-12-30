@@ -33,7 +33,7 @@ class _QuickPanelItemsSheetState extends ConsumerState<QuickPanelItemsSheet> {
   late final List<DrawerDestination> _rows = [
     ...ref.read(quickPanelProvider).items,
     for (final d in DrawerDestination.values)
-      if (!ref.read(quickPanelProvider).items.contains(d)) d,
+      if (availableShortcut(d) && !ref.read(quickPanelProvider).items.contains(d)) d,
   ];
   late final Set<DrawerDestination> _ticked = {...ref.read(quickPanelProvider).items};
 

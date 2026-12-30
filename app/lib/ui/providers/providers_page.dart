@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../state/account_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/models_state.dart';
@@ -67,8 +68,8 @@ class ProvidersPage extends ConsumerWidget {
           ? null
           : Text(summary),
       children: [
-        const NewChatDefaultsCard(),
-        _OfficialAccounts(openAi: official, openAiReady: officialReady),
+        if (!remoteBuild || conn?.hasDsh == true) const NewChatDefaultsCard(),
+        if (!remoteBuild || conn?.hasDsh == true) _OfficialAccounts(openAi: official, openAiReady: officialReady),
         if (legacy.isNotEmpty) _SubscriptionAccounts(statuses: legacy),
         if (view.value?.supported == false)
           FeatureMessage(
@@ -174,7 +175,7 @@ class _OfficialAccounts extends ConsumerWidget {
     final l10n = context.l10n;
     final conn = ref.watch(activeConnectionProvider).value;
     final Widget row;
-    if (conn != null && !conn.isThisDevice) {
+    if (remoteBuild || conn != null && !conn.isThisDevice) {
       final ready = catalogHasDeepSeek(ref.watch(modelCatalogProvider).value);
       row = ListPageRow(
         leading: const Monogram('DeepSeek'),

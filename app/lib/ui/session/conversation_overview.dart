@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../plugins/native/native_state.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/agents_state.dart' show selectSubagent, subagentLineageProvider, subagentParentProvider;
@@ -647,7 +648,7 @@ class _Basics extends ConsumerWidget {
             onTap: () => _openTab(context, sessionId, SessionTab.files),
           ),
         // Its branch's pull request on GitHub, once there is one (or a way to see it).
-        if (workspace != null) PullRequestRow(sessionId: sessionId, under: under),
+        if (!remoteBuild && workspace != null) PullRequestRow(sessionId: sessionId, under: under),
         setting(
           key: const ValueKey('overview-model'),
           icon: AppIcons.model,

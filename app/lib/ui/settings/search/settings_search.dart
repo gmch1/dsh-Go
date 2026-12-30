@@ -211,10 +211,7 @@ class SettingsSearchIndex {
       en,
     ];
     for (final spot in spots) {
-      if (remoteBuild &&
-          (spot.page == SettingsPageId.engine || spot.opens == SettingsPageId.engine || spot == Spots.pairComputer || spot == Spots.usageStats)) {
-        continue;
-      }
+      if (remoteBuild && !remoteSettingAvailable(spot)) continue;
       if (desktop && _hiddenOnDesktop(spot)) continue;
       if (!desktop && !androidFeatures && SettingsIndex.androidOnly(spot) && !(ios && spot.iosToo)) continue;
       if ((desktop || androidFeatures || ios) && spot.ohosOnly) continue;

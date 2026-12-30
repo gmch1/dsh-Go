@@ -7,6 +7,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/remote_build.dart';
 import '../../state/app_info.dart';
 import '../chat/render/code_block.dart' show highlightCode;
 import '../chat/render/markdown_body.dart';
@@ -127,6 +128,7 @@ class ShareCard extends StatelessWidget {
   /// plugin's landing link carries the whole plugin): the card then goes
   /// without a QR code rather than print one that can't be scanned.
   static (QrCode, QrLogoPlate?)? qrFor(String link) {
+    if (remoteBuild && link == dshGoProjectUrl) return null;
     bool scans(QrCode code) => qrSize / (code.size + 2 * qrQuietZone) >= qrMinModule;
     final drawn = QrCodeView.codeFor(link, QrEcc.medium, logo: true, size: qrSize, quietZone: qrQuietZone);
     if (scans(drawn.$1)) return drawn;
